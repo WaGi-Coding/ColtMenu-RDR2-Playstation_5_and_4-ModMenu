@@ -193,8 +193,6 @@ Capacity is limited per type.
 | Load Config | Action | Reloads the settings from the ini file |
 | Delete Config | Action | Deletes the ini file |
 
-The configuration also stores the **Speed Display** unit (0 = Off, 1 = MPH, 2 = KM/H) and the spawner toggles (**Spawn As Enemy**, **Freeze In Place**, **Spawn Frozen**, **Trigger Physics On Spawn**).
-
 ## Configuration and log
 
 | File | Location |
