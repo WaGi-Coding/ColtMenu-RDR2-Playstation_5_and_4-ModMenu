@@ -1,2 +1,197 @@
-# ColtMenu-RDR2-Playstation_5_and_4-ModMenu
-A Mod Menu for Red Dead Redemption 2 for the Playstation 5 and Playstation 4
+# **ColtMenu** - Red Dead Redemption 2 Mod Menu for Playstation 5 and Playstation 4
+
+**Red Dead Redemption 2** story-mode menu for PS5 with nexHEN & PS4 with GoldHEN.
+
+Supports game version **1.32**: `CUSA08519` (EU) and `CUSA03041` (US).
+
+<p align="center">
+  <img width="580" alt="ColtMenu Preview" src="./ColtMenu.png" />
+</p>
+
+https://github.com/user-attachments/assets/4c74ca93-be75-4051-a75f-fbc913e65266
+
+## Installation
+
+### PS5
+1. Copy `ColtMenu.prx` to `/data/nexHEN/plugins/` on the PS5, for example via FTP.
+2. Open **Settings → ★ nexHEN Toolbox → Plugins → Plugin Autoload**.
+3. Select Red Dead Redemption 2 and enable `ColtMenu.prx`.
+4. Start the game and open the menu with **R3 + D-Pad Right**.
+
+### PS4
+**PS4 (GoldHEN):** use `ColtMenu_PS4.prx` instead and copy it to
+`/data/GoldHEN/plugins/`, then enable it for RDR2 in `/data/GoldHEN/plugins.ini`.
+The code is identical, only the SELF signing info differs.
+
+The PS4 build is untested.
+
+---
+Disable any other ColtMenu plugin entry to avoid loading two copies. Restart
+the game rather than unloading the plugin while it is running.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| R3 + D-Pad Right | Open or close the menu |
+| D-Pad Up / Down | Navigate |
+| D-Pad Left / Right | Change a value |
+| X | Select or apply |
+| Circle | Go back or close the menu |
+| Square | Remove the highlighted clothing or facial-hair part |
+
+The menu remembers the current page and selection when closed. In clothing
+and facial-hair selectors, use Left/Right to choose a component and X to apply it.
+
+## Menu
+
+Main menu entries are listed in their in-game order. Toggles keep their state
+until switched off; actions run once.
+
+### 1. Player
+
+| Feature | Type | Description |
+|---|---|---|
+| God Mode | Toggle | Invincible player |
+| Unlimited Stamina | Toggle | Stamina never drains |
+| Overpowered Cores | Toggle | Keeps the cores at maximum |
+| Unlimited Deadeye | Toggle | Deadeye never drains |
+| Never Wanted | Toggle | No bounty or wanted level |
+| Slow Motion | Toggle | Slows down the game |
+| Player Ignore | Toggle | NPCs ignore the player |
+| Invisibility | Toggle | Hides the player |
+| Remove Satchel | Toggle | Hides the satchel |
+| Super Run / Super Swim / Super Jump | Toggle | Faster running and swimming, higher jumps |
+| No-Clip | Submenu | Toggle No-Clip and choose its speed |
+| Honor | Submenu | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0** |
+| Outfits | Submenu | See [Outfits](#outfits) |
+| Clean Player | Action | Removes dirt and blood |
+| Suicide | Action | Kills the player |
+
+### Outfits
+
+| Feature | Description |
+|---|---|
+| The Wittemore (High / Low Honor) | Equips the blue or red Wittemore suit |
+| Custom Clothing | Pick a component per category (hats, hair, coats, shirts, vests, pants, boots, gloves, neckties, neckwear, suspenders, spats, chaps, accessories, belts, gunbelts, badges, cloaks, satchels, spurs, holsters, masks) with Left/Right and apply it with X. Use **Apply All Clothing** to wear the whole selection. Press **Square** to remove the part of the highlighted category. |
+| Beard & Face Hair | Select chin beards, chops and mustaches, apply them with X or **Apply all Facial Hair**, remove them with **Square**, or use **Shave Clean** |
+
+Clothing and facial-hair entries show their in-game names.
+
+### 2. Weapon Options
+
+| Feature | Type | Description |
+|---|---|---|
+| Infinite Ammo | Toggle | Ammunition never runs out |
+| One Hit Kill | Toggle | Every hit kills |
+| Give All Weapons / Take All Weapons | Action | Add or remove every weapon |
+| Give All Ammo | Action | Fills the ammunition of all weapons |
+| Give All Weapons To Horse | Action | Gives the horse every weapon |
+| Equip Semi-Auto / Equip Best Weapons | Action | Equips the weapons from the preset |
+| Dual Wield: Enable / Disable | Action | Switches dual wielding |
+| Max Upgrade All Weapons | Action | Applies the best upgrades |
+
+### 3. Horse
+
+| Feature | Type | Description |
+|---|---|---|
+| God Mode | Toggle | Invincible horse |
+| Unlimited Stamina | Toggle | Horse stamina never drains |
+| Invisibility | Toggle | Hides the horse |
+| Super Run | Toggle | Faster horse |
+| Never Fall Off | Toggle | You cannot be thrown off |
+| Speed Display | Option | Off, MPH or KM/H |
+| Get On Horse | Action | Mounts your horse |
+| Bring Horse To Me | Action | Calls the horse to you |
+| Claim Horse | Action | Makes the nearby horse yours |
+| Max. Bonding Level | Action | Maximum bonding |
+| Upgrade Saddle & Tack | Action | Opens the tack upgrade |
+
+### 4. Wagon
+
+| Feature | Type | Description |
+|---|---|---|
+| Flip Upright | Action | Turns the wagon upright |
+| Repair | Action | Repairs the wagon |
+| Get In | Action | Enter the driver seat |
+| Bring Wagon To Me | Action | Moves the wagon next to you |
+| Make Indestructible | Action | Wagon cannot be damaged |
+| Keep Horses Hitched | Action | Keeps the team attached |
+| Horses God Mode | Action | Invincible team |
+| Speed Display | Option | Off, MPH or KM/H |
+| Super Run, Never Fall Off | Toggle | Same as in Horse |
+| No-Clip | Submenu | Same as in Player |
+
+### 5. Teleport
+
+| Entry | Contents |
+|---|---|
+| Teleport to Waypoint | Moves you to the map waypoint |
+| Towns | Town list |
+| Landmarks | Landmark list |
+| Shops | **General Stores**, **Gunsmiths**, **Doctors** |
+| Saloons | Saloon list |
+
+### 6. Spawner
+
+| Menu | Feature | Description |
+|---|---|---|
+| **Peds** | Group / Model | Choose a group and a model |
+| | Spawn As Enemy, Freeze In Place | Toggles applied to new peds |
+| | Spawn | Spawns the selected ped |
+| | Legendary Animals | Spawn **Legendary Boar** or **Tatanka Bison** |
+| | Spawned Peds | Select a ped, delete it or delete all, then run an action: Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze |
+| **Wagons & Boats** | Model / Spawn | Choose a model and spawn it |
+| | Spawned Wagons | Select, delete or delete all listed |
+| **Objects** | Spawn Frozen | Toggle: new objects do not move |
+| | Trigger Physics On Spawn | Toggle: new unfrozen objects drop at once |
+| | Containers, Camp, Furniture, Food, Outdoors, Other | Object categories, sorted by label |
+| | Spawned Objects | Select, delete or delete all listed; per object **Freeze** toggle, **Trigger Physics** action, and **POS X/Y/Z** and **ROT X/Y/Z** editing |
+
+
+Capacity is limited per type.
+
+### 7. Money
+
+| Feature | Description |
+|---|---|
+| Add Money / Remove Money | Select an amount and add or remove it |
+
+### 8. Weather & Time
+
+| Feature | Type | Description |
+|---|---|---|
+| Date and time display | Info | Shows the in-game date and time |
+| Weather + Apply Weather | Option / Action | Sets the weather |
+| Lock Weather | Toggle | Keeps the current weather |
+| Time + Apply Time | Option / Action | Sets the time |
+| Freeze Time | Toggle | Stops the clock |
+| Date + Apply Date | Option / Action | Sets the date (1890–1920) |
+
+### 9. Misc.
+
+| Feature | Type | Description |
+|---|---|---|
+| Reveal Map (Remove Fog of War) | Action | Uncovers the whole map |
+| Naked | Toggle | Removes Arthur's clothing |
+
+### 10. Settings
+
+| Feature | Type | Description |
+|---|---|---|
+| Menu Position / Toast Position | Option | Where the menu and notifications appear |
+| Save Config | Action | Writes the settings to the ini file |
+| Load Config | Action | Reloads the settings from the ini file |
+| Delete Config | Action | Deletes the ini file |
+
+The configuration also stores the **Speed Display** unit (0 = Off, 1 = MPH, 2 = KM/H) and the spawner toggles (**Spawn As Enemy**, **Freeze In Place**, **Spawn Frozen**, **Trigger Physics On Spawn**).
+
+## Configuration and log
+
+| File | Location |
+|---|---|
+| Configuration | `/data/ColtMenu/ColtMenu.ini` |
+| Log | `/data/ColtMenu/ColtMenu.log` |
+
+Use **Settings → Save Config** to save supported settings. The data directory
+must be writable.
