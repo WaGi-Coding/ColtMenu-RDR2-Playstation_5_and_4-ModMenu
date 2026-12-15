@@ -1,5 +1,14 @@
 # **ColtMenu** - Red Dead Redemption 2 Mod Menu for Playstation 5 and Playstation 4
 
+![Latest GitHub release](https://img.shields.io/github/v/release/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu?label=latest%20release&style=for-the-badge)
+![GitHub release downloads](https://img.shields.io/github/downloads/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/total?label=downloads&style=for-the-badge)
+![GitHub stars](https://img.shields.io/github/stars/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu?style=social)
+
+
+<p align="center">
+  <a href="https://github.com/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/releases/"><img alt="Download" src="https://i.imgur.com/IMSXFnA.png"/></a>
+</p>
+
 **Red Dead Redemption 2** story-mode menu for PS5 with nexHEN & PS4 with GoldHEN.
 
 Supports game version **1.32**: `CUSA08519` (EU) and `CUSA03041` (US).
