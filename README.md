@@ -27,6 +27,8 @@ https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 3. Select Red Dead Redemption 2 and enable `ColtMenu.prx`.
 4. Start the game and open the menu with **R3 + D-Pad Right**.
 
+Tested on PS5 (CUSA08519, v1.32).
+
 ### PS4
 Use `ColtMenu_PS4.prx` (GoldHEN). Copy it to `/data/GoldHEN/plugins/`.
 
@@ -45,7 +47,7 @@ or
 /data/GoldHEN/plugins/ColtMenu_PS4.prx=true
 ```
 
-Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs. Tested on PS4 (CUSA03041,
+Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs. Tested on PS4 (CUSA08519,
 v1.32).
 
 ---
