@@ -28,11 +28,25 @@ https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 4. Start the game and open the menu with **R3 + D-Pad Right**.
 
 ### PS4
-**PS4 (GoldHEN):** use `ColtMenu_PS4.prx` instead and copy it to
-`/data/GoldHEN/plugins/`, then enable it for RDR2 in `/data/GoldHEN/plugins.ini`.
-The code is identical, only the SELF signing info differs.
+Use `ColtMenu_PS4.prx` (GoldHEN). Copy it to `/data/GoldHEN/plugins/`.
 
-The PS4 build is untested.
+Add your game to `/data/GoldHEN/plugins.ini`
+
+**EU Version:**
+```ini
+[CUSA08519]
+/data/GoldHEN/plugins/ColtMenu_PS4.prx=true
+```
+or
+
+**US Version:**
+```ini
+[CUSA03041]
+/data/GoldHEN/plugins/ColtMenu_PS4.prx=true
+```
+
+Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs. Tested on PS4 (CUSA03041,
+v1.32).
 
 ---
 Disable any other ColtMenu plugin entry to avoid loading two copies. Restart
