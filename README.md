@@ -8,7 +8,7 @@ Supports game version **1.32**: `CUSA08519` (EU) and `CUSA03041` (US).
   <img width="580" alt="ColtMenu Preview" src="./ColtMenu.png" />
 </p>
 
-https://github.com/user-attachments/assets/4c74ca93-be75-4051-a75f-fbc913e65266
+https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 
 ## Installation
 
