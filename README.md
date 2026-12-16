@@ -9,7 +9,7 @@
   <a href="https://github.com/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/releases/"><img alt="Download" src="https://i.imgur.com/IMSXFnA.png"/></a>
 </p>
 
-**Red Dead Redemption 2** story-mode menu for PS5 with nexHEN & PS4 with GoldHEN.
+**Red Dead Redemption 2** Story-Mode Mod-Menu for **PS5** as standalone loader payload or as nexHEN plugin & **PS4** as GoldHEN plugin.
 
 Supports game version **1.32**: `CUSA08519` (EU) and `CUSA03041` (US).
 
@@ -21,15 +21,41 @@ https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 
 ## Installation
 
-### PS5
+<details>
+<summary><strong>PS5</strong></summary>
+<br>
+
+<blockquote>
+
+<details>
+<summary><strong>With Loader</strong></summary>
+
+Just load the Payload `ColtMenu_Loader_v1.x.elf` in your Payload-Manager and start the Game.
+
+</details>
+
+<details>
+<summary><strong>As Plugin</strong></summary>
+
 1. Copy `ColtMenu.prx` to `/data/nexHEN/plugins/` on the PS5, for example via FTP.
 2. Open **Settings → ★ nexHEN Toolbox → Plugins → Plugin Autoload**.
 3. Select Red Dead Redemption 2 and enable `ColtMenu.prx`.
 4. Start the game and open the menu with **R3 + D-Pad Right**.
 
-Tested on PS5 (CUSA08519, v1.32).
+Tested on PS5 FW 13.60 (CUSA08519, v1.32).
 
-### PS4
+</details>
+
+</blockquote>
+
+</details>
+
+<details>
+<summary><strong>PS4</strong></summary>
+<br>
+
+<blockquote>
+
 Use `ColtMenu_PS4.prx` (GoldHEN). Copy it to `/data/GoldHEN/plugins/`.
 
 Add your game to `/data/GoldHEN/plugins.ini`
@@ -47,14 +73,16 @@ or
 /data/GoldHEN/plugins/ColtMenu_PS4.prx=true
 ```
 
-Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs. Tested on PS4 (CUSA08519,
-v1.32).
+Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs.
+Tested on PS4 FW 12.00 (CUSA08519, v1.32).
+
+</blockquote>
+
+</details>
 
 ---
-Disable any other ColtMenu plugin entry to avoid loading two copies. Restart
-the game rather than unloading the plugin while it is running.
-
-## Controls
+<details>
+<summary><strong>Controls</strong></summary>
 
 | Input | Action |
 |---|---|
@@ -67,9 +95,12 @@ the game rather than unloading the plugin while it is running.
 
 The menu remembers the current page and selection when closed. In clothing
 and facial-hair selectors, use Left/Right to choose a component and X to apply it.
+</details>
 
-## Menu
+---
 
+<details>
+<summary><strong>Menu</strong></summary>
 Main menu entries are listed in their in-game order. Toggles keep their state
 until switched off; actions run once.
 
@@ -208,8 +239,12 @@ Capacity is limited per type.
 | Save Config | Action | Writes the settings to the ini file |
 | Load Config | Action | Reloads the settings from the ini file |
 | Delete Config | Action | Deletes the ini file |
+</details>
 
-## Configuration and log
+---
+
+<details>
+<summary><strong>Configuration & Log</strong></summary>
 
 | File | Location |
 |---|---|
@@ -218,3 +253,4 @@ Capacity is limited per type.
 
 Use **Settings → Save Config** to save supported settings. The data directory
 must be writable.
+</details>
