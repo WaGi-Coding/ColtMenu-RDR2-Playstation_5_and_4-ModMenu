@@ -188,7 +188,22 @@ Clothing and facial-hair entries show their in-game names.
 | Shops | **General Stores**, **Gunsmiths**, **Doctors** |
 | Saloons | Saloon list |
 
-### 6. Spawner
+### 6. Model Changer
+
+Choose a ped model from the categorized lists, then select **Change Model**.
+Weapons, equipped slots and ammunition captured from Arthur are also restored
+when switching from an animal to a human model. **Reset To Arthur** attempts to
+restore Arthur's captured appearance and weapons. These backups only last until
+restart and do not capture individual weapon customizations or duplicate weapon
+instances. If restoration is incomplete, retry **Reset To Arthur**. Back up your
+save before using this
+feature and reload it without saving if weapons disappear. The model change also
+updates the story's player state.
+Some models may not be usable as player models. Dismount, leave vehicles and
+disable No-Clip and Naked before changing models. Bird control contexts are
+enabled while the menu is closed and No-Clip and teleport are inactive.
+
+### 7. Spawner
 
 | Menu | Feature | Description |
 |---|---|---|
@@ -199,21 +214,23 @@ Clothing and facial-hair entries show their in-game names.
 | | Spawned Peds | Select a ped, delete it or delete all, then run an action: Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze |
 | **Wagons & Boats** | Model / Spawn | Choose a model and spawn it |
 | | Spawned Wagons | Select, delete or delete all listed |
-| **Objects** | Spawn Frozen | Toggle: new objects do not move |
+| **Objects** | Spawn Frozen | Toggle: new objects do not move after surface placement |
 | | Trigger Physics On Spawn | Toggle: new unfrozen objects drop at once |
 | | Containers, Camp, Furniture, Food, Outdoors, Other | Object categories, sorted by label |
 | | Spawned Objects | Select, delete or delete all listed; per object **Freeze** toggle, **Trigger Physics** action, and **POS X/Y/Z** and **ROT X/Y/Z** editing |
 
 
-Capacity is limited per type.
+Object spawning attempts to place objects on the surface below before applying
+Freeze or Physics. If placement fails, a warning is shown and the object's
+position can be adjusted in **Spawned Objects**. Capacity is limited per type.
 
-### 7. Money
+### 8. Money
 
 | Feature | Description |
 |---|---|
 | Add Money / Remove Money | Select an amount and add or remove it |
 
-### 8. Weather & Time
+### 9. Weather & Time
 
 | Feature | Type | Description |
 |---|---|---|
@@ -224,14 +241,14 @@ Capacity is limited per type.
 | Freeze Time | Toggle | Stops the clock |
 | Date + Apply Date | Option / Action | Sets the date (1890–1920) |
 
-### 9. Misc.
+### 10. Misc.
 
 | Feature | Type | Description |
 |---|---|---|
 | Reveal Map (Remove Fog of War) | Action | Uncovers the whole map |
 | Naked | Toggle | Removes Arthur's clothing |
 
-### 10. Settings
+### 11. Settings
 
 | Feature | Type | Description |
 |---|---|---|
