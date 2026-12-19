@@ -203,7 +203,24 @@ Some models may not be usable as player models. Dismount, leave vehicles and
 disable No-Clip and Naked before changing models. Bird control contexts are
 enabled while the menu is closed and No-Clip and teleport are inactive.
 
-### 7. Spawner
+### 7. Animations
+
+| Feature | Description |
+|---|---|
+| Stop All Animations | Ends the running animation |
+| Loop Animations | Toggle: animations repeat until stopped |
+| Walk Style | Normal, Weak, Injured, Injured Leg, Very Drunk, Sad, Depressed; X applies |
+| Arthur's tuberculosis | Cough, Hard Cough, Standing Cough, Coughing Fit, Cough & Fall Off Horse (Left/Right), Collapse, Steady Yourself (Left/Right), Stumble & Collapse, Fall To The Ground, Lie On The Ground, Climb Uphill Coughing, Pass Out On Horse, Weary On Horse, Sick Idle, Freezing Collapse |
+| General | Hacking Cough, Coughing, Sick (Hosea), Sick & Dying, Warm Hands, Drunk Dancing |
+
+Press X on an animation to play it. The first time, the animation is loaded and
+starts on its own a moment later. Cough and Hard Cough only move the upper body, so
+you can keep walking or riding. The other animations take over the whole body. The
+same **Animations** submenu is in **Spawned Peds** and in the Inspector's **Actions**;
+there it animates the selected peds. Walk Style is only in this menu and applies to
+the player.
+
+### 8. Spawner
 
 | Menu | Feature | Description |
 |---|---|---|
@@ -211,7 +228,7 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 | | Spawn As Enemy, Freeze In Place | Toggles applied to new peds |
 | | Spawn | Spawns the selected ped |
 | | Legendary Animals | Spawn **Legendary Boar** or **Tatanka Bison** |
-| | Spawned Peds | Select a ped, delete it or delete all, then run an action: Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze |
+| | Spawned Peds | Select a ped, delete it or delete all, then open **Animations** or run an action: Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze |
 | **Wagons & Boats** | Model / Spawn | Choose a model and spawn it |
 | | Spawned Wagons | Select, delete or delete all listed |
 | **Objects** | Spawn Frozen | Toggle: new objects do not move after surface placement |
@@ -224,7 +241,7 @@ Object spawning attempts to place objects on the surface below before applying
 Freeze or Physics. If placement fails, a warning is shown and the object's
 position can be adjusted in **Spawned Objects**. Capacity is limited per type.
 
-### 8. Inspector
+### 9. Inspector
 
 Select peds around you and run the Spawned Peds actions on them.
 
@@ -233,7 +250,7 @@ Select peds around you and run the Spawned Peds actions on them.
 | Apply To All | Toggle: actions target every listed ped instead of the selection |
 | Radius (m) | 1 m to 150 m |
 | Filter | **All** (replaces the categories), **Law / Bounty**, **Gang**, **Civilians**, **Animals**, **Mounted**, **Deselect Dead Peds** (off by default), **Exclude Player Horse** |
-| Actions | The Spawned Peds action list, applied to the targets |
+| Actions | **Animations** and the Spawned Peds action list, applied to the targets |
 | Deselect All | Clears the selection |
 | Ped list | Nearby peds as `(7m) Name`, sorted live by distance; X selects or deselects. Peds that leave the radius or filter are deselected |
 
@@ -245,13 +262,13 @@ scanning. A ped that is already in the list stays listed when it dies, so you ca
 act on it, for example with **Bring Back To Life**. Turn on **Deselect Dead Peds** to
 drop peds from the list and the selection as soon as they die.
 
-### 9. Money
+### 10. Money
 
 | Feature | Description |
 |---|---|
 | Add Money / Remove Money | Select an amount and add or remove it |
 
-### 10. Weather & Time
+### 11. Weather & Time
 
 | Feature | Type | Description |
 |---|---|---|
@@ -262,14 +279,14 @@ drop peds from the list and the selection as soon as they die.
 | Freeze Time | Toggle | Stops the clock |
 | Date + Apply Date | Option / Action | Sets the date (1890–1920) |
 
-### 11. Misc.
+### 12. Misc.
 
 | Feature | Type | Description |
 |---|---|---|
 | Reveal Map (Remove Fog of War) | Action | Uncovers the whole map |
 | Naked | Toggle | Removes Arthur's clothing |
 
-### 12. Settings
+### 13. Settings
 
 | Feature | Type | Description |
 |---|---|---|
