@@ -214,8 +214,7 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 | General | Hacking Cough, Coughing, Sick (Hosea), Sick & Dying, Warm Hands, Drunk Dancing |
 
 Press X on an animation to play it. The first time, the animation is loaded and
-starts on its own a moment later. Cough and Hard Cough only move the upper body, so
-you can keep walking or riding. The other animations take over the whole body. The
+starts on its own a moment later. The
 same **Animations** submenu is in **Spawned Peds** and in the Inspector's **Actions**;
 there it animates the selected peds. Walk Style is only in this menu and applies to
 the player.
