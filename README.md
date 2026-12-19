@@ -224,13 +224,34 @@ Object spawning attempts to place objects on the surface below before applying
 Freeze or Physics. If placement fails, a warning is shown and the object's
 position can be adjusted in **Spawned Objects**. Capacity is limited per type.
 
-### 8. Money
+### 8. Inspector
+
+Select peds around you and run the Spawned Peds actions on them.
+
+| Feature | Description |
+|---|---|
+| Apply To All | Toggle: actions target every listed ped instead of the selection |
+| Radius (m) | 1 m to 150 m |
+| Filter | **All** (replaces the categories), **Law / Bounty**, **Gang**, **Civilians**, **Animals**, **Mounted**, **Deselect Dead Peds** (off by default), **Exclude Player Horse** |
+| Actions | The Spawned Peds action list, applied to the targets |
+| Deselect All | Clears the selection |
+| Ped list | Nearby peds as `(7m) Name`, sorted live by distance; X selects or deselects. Peds that leave the radius or filter are deselected |
+
+Selected peds show a blue arrow above their head, the ped under the cursor a red one.
+With Apply To All every listed ped is marked blue.
+
+The game's nearby-ped scan only returns living peds, so corpses cannot be found by
+scanning. A ped that is already in the list stays listed when it dies, so you can still
+act on it, for example with **Bring Back To Life**. Turn on **Deselect Dead Peds** to
+drop peds from the list and the selection as soon as they die.
+
+### 9. Money
 
 | Feature | Description |
 |---|---|
 | Add Money / Remove Money | Select an amount and add or remove it |
 
-### 9. Weather & Time
+### 10. Weather & Time
 
 | Feature | Type | Description |
 |---|---|---|
@@ -241,14 +262,14 @@ position can be adjusted in **Spawned Objects**. Capacity is limited per type.
 | Freeze Time | Toggle | Stops the clock |
 | Date + Apply Date | Option / Action | Sets the date (1890–1920) |
 
-### 10. Misc.
+### 11. Misc.
 
 | Feature | Type | Description |
 |---|---|---|
 | Reveal Map (Remove Fog of War) | Action | Uncovers the whole map |
 | Naked | Toggle | Removes Arthur's clothing |
 
-### 11. Settings
+### 12. Settings
 
 | Feature | Type | Description |
 |---|---|---|
