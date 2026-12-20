@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>ColtMenu – Interactive Preview</title>
+<meta name="description" content="Try the ColtMenu mod menu for Red Dead Redemption 2 (PS4/PS5) in your browser.">
+<style>
+  :root { --ink: #f0dec0; --dim: #c9b28c; --gold: #d6a657; --panel: rgba(28, 17, 13, 0.82); }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink);
+    font: 15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  body { background:
+      radial-gradient(ellipse at 70% 40%, rgba(120, 62, 34, 0.35), transparent 60%),
+      radial-gradient(ellipse at 15% 85%, rgba(70, 40, 25, 0.5), transparent 55%),
+      linear-gradient(160deg, #2a1a12 0%, #160d09 55%, #0c0705 100%); }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+
+  #info { position: fixed; top: 7vh; left: 5vw; width: min(430px, 36vw); padding: 22px 26px;
+    background: var(--panel); border: 1px solid rgba(214, 166, 87, 0.28); border-radius: 6px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); max-height: 80vh; overflow: auto; }
+  body.menu-left #info { left: auto; right: 5vw; }
+  h1 { margin: 0 0 4px; font: small-caps 700 30px Georgia, serif; letter-spacing: 0.5px; color: #fff1db; }
+  .sub { margin: 0 0 16px; color: var(--dim); }
+  h2 { margin: 18px 0 8px; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--gold); }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 3px 0; vertical-align: top; }
+  td:first-child { width: 46%; color: var(--dim); }
+  kbd { display: inline-block; min-width: 1.4em; padding: 0 5px; margin: 1px 1px; text-align: center;
+    border: 1px solid rgba(240, 222, 192, 0.35); border-bottom-width: 2px; border-radius: 4px;
+    font: 12px/1.6 Consolas, monospace; color: var(--ink); background: rgba(0, 0, 0, 0.25); }
+  .note { margin-top: 16px; font-size: 13px; color: var(--dim); }
+  a { color: var(--gold); }
+
+  /* On-screen controller */
+  #pad { position: fixed; left: 5vw; bottom: 6vh; display: flex; gap: 34px; align-items: center; user-select: none; }
+  body.menu-left #pad { left: auto; right: 5vw; }
+  .cluster { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px; }
+  #pad button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(214, 166, 87, 0.45);
+    background: rgba(40, 24, 18, 0.85); color: var(--ink); font: 20px/1 "Segoe UI Symbol", Arial, sans-serif;
+    cursor: pointer; touch-action: none; padding: 0; }
+  #pad button.dir { border-radius: 8px; }
+  #pad button:active, #pad button.on { background: rgba(111, 32, 27, 0.95); border-color: var(--gold); }
+  .tri { color: #7fe0c0 !important; } .x { color: #8fb4ff !important; } .o { color: #ff8f8f !important; } .sq { color: #f0a0ff !important; }
+
+  #help { display: none; }
+  body.narrow #info { display: none; }
+  body.narrow #pad { left: 50%; right: auto; transform: translateX(-50%); bottom: 2vh; gap: 22px; }
+  body.narrow.show-info #info { display: block; left: 4vw; right: 4vw; width: auto; top: 4vh; z-index: 2; }
+  body.narrow #help { display: block; position: fixed; top: 10px; left: 10px; z-index: 3; width: 34px; height: 34px;
+    border-radius: 50%; border: 1px solid rgba(214, 166, 87, 0.5); background: var(--panel); color: var(--ink); font-size: 18px; }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+
+<button id="help" aria-label="Info">?</button>
+<section id="info">
+  <h1>ColtMenu</h1>
+  <p class="sub">Interactive preview of the Red Dead Redemption 2 mod menu for PS4 / PS5.
+    Browse it like in game: flip toggles, change values, open every page. Nothing here touches a game.</p>
+  <h2>Controls</h2>
+  <table>
+    <tr><td>Navigate</td><td><kbd>↑</kbd><kbd>↓</kbd> · D-Pad · mouse wheel</td></tr>
+    <tr><td>Change value</td><td><kbd>←</kbd><kbd>→</kbd> · D-Pad</td></tr>
+    <tr><td>Select (✕)</td><td><kbd>Enter</kbd><kbd>Space</kbd> · click</td></tr>
+    <tr><td>Back (◯)</td><td><kbd>Esc</kbd><kbd>Backspace</kbd> · right click</td></tr>
+    <tr><td>Remove (□)</td><td><kbd>Q</kbd><kbd>Del</kbd></td></tr>
+  </table>
+  <p class="note">A PlayStation or Xbox controller works too: connect it and press a button.
+    Hold a direction to scroll fast through long lists.</p>
+  <p class="note">Labels for items and clothing are the menu's fallback names; in game the menu shows the
+    game's own names where it has them. Version <span id="ver"></span>.</p>
+</section>
+
+<div id="pad">
+  <div class="cluster">
+    <span></span><button class="dir" data-b="up">▲</button><span></span>
+    <button class="dir" data-b="left">◀</button><span></span><button class="dir" data-b="right">▶</button>
+    <span></span><button class="dir" data-b="down">▼</button><span></span>
+  </div>
+  <div class="cluster">
+    <span></span><button class="tri" data-b="triangle" title="Triangle (no function in the menu)">△</button><span></span>
+    <button class="sq" data-b="remove" title="Remove">□</button><span></span><button class="o" data-b="cancel" title="Back">◯</button>
+    <span></span><button class="x" data-b="accept" title="Select">✕</button><span></span>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="engine.js"></script>
+<script src="menu.js"></script>
+<script>
+  document.getElementById('ver').textContent = COLT_DATA.version;
+  for (const b of document.querySelectorAll('#pad button')) {
+    const name = b.dataset.b;
+    const down = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); UI.press(name, true); };
+    const up = () => { b.classList.remove('on'); UI.press(name, false); };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+  }
+  document.getElementById('help').addEventListener('click', () => document.body.classList.toggle('show-info'));
+  // The info panel and the pad sit on the side the menu is not on.
+  (function side() { document.body.classList.toggle('menu-left', UI.state.position === 1); requestAnimationFrame(side); })();
+</script>
+</body>
+</html>
