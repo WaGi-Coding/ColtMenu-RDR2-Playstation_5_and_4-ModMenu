@@ -82,6 +82,7 @@ const UI = (() => {
     // screen) is made to fit the width instead and the virtual screen is cropped around it.
     H = Math.min(vh, vw / (0.34 * 16 / 9)); W = H * 16 / 9;
     narrow = W > vw * 1.02;
+    if (narrow) { H = Math.min(H, vh - 175); W = H * 16 / 9; }   // keep the menu above the on-screen pad
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
