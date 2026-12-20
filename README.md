@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wagi-coding.github.io/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/interactive_menu/" target="_blank"><img alt="ColtMenu Interactive Preview" src="./preview_btn.jpeg" /></a>
+  <a href="https://wagi-coding.github.io/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/interactive_menu/"><img alt="ColtMenu Interactive Preview" src="./preview_btn.jpeg" /></a>
 </p>
 
 
