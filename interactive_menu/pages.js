@@ -250,6 +250,7 @@ window.COLT_PAGES = {
   UI.opt("Max Speed", V, "train.c:s_max", ["30 km/h", "50 km/h", "80 km/h", "120 km/h", "160 km/h", "250 km/h"]);
   UI.opt("Acceleration", V, "train.c:s_accel", ["Gentle", "Normal", "Strong", "Extreme"]);
   UI.action("Get In", null);
+  UI.action("Flip Train", null);
   UI.action("Stop Train", null);
   UI.action("Delete Train", null);
 },
