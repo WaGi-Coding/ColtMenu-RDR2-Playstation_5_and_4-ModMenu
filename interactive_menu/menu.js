@@ -36,6 +36,7 @@ const S = {
   pedGroup: 0, pedModel: D.pedGroups.map(() => 0),
   spawned: { ped: [], wagon: [], object: [] }, sel: { ped: 0, wagon: 0, object: 0 },
   speechPage: D.speech.map(() => 1), lastSpeech: null,
+  saved: [], savedPage: 0, savedConfirm: null,
 };
 // A few things already in the satchel, so Manage Inventory has rows to adjust.
 for (const [cat, i, count] of [[0, 0, 3], [1, 0, 5], [5, 0, 2], [8, 0, 10]])
@@ -46,11 +47,13 @@ const NEARBY = [[6, 'Valentine Townsfolk'], [11, 'Lawman'], [17, 'Horse'], [23, 
 // ---- option lists filled at run time --------------------------------------
 const OPTIONS = {
   s_train_names: () => D.trains,
+  jump_names: () => Array.from({ length: 100 }, (_, i) => `${i + 1} m`),
 };
 
 // ---- actions ---------------------------------------------------------------
 const ACTIONS = {
   clear_bounties: () => toast('Bounties cleared: $0.00'),
+  wagon_action: () => toast('No wagon: drive or spawn one first'),
   money_add: () => toast(`Added ${D.money[V.g_cfg_money_idx] ?? ''}`),
   money_remove: () => toast(`Removed ${D.money[V.g_cfg_money_idx] ?? ''}`),
   teleport_waypoint: () => toast('No waypoint set'),
@@ -80,6 +83,7 @@ override('honor_page', () => {
   UI.action('Honor Max', () => set(limit));
   UI.action('Honor Min', () => set(-limit));
   UI.action('Honor 0', () => set(0));
+  UI.toggle('Lock Honor', S, 'honorLock');
 });
 
 override('custom_outfit_page', () => {
@@ -153,6 +157,7 @@ function inventoryCategory(cat) {
 override('inventory_menu', () => {
   UI.title('Inventory');
   UI.submenu('Manage Inventory', P('manage_inventory'));
+  UI.toggle('Infinite Consumables', V, 'inventory.c:s_infinite');
   UI.int('Amount', V, 'inventory.c:s_amount', 1, 99, 1);
   UI.separator();
   D.inventory.forEach((c, i) => UI.submenu(c.name, page('inv' + i, () => inventoryCategory(i))));
@@ -199,6 +204,44 @@ override('spawned_objects', spawnedList('object', 'Spawned Objects', 'Object', o
   UI.separator();
   ['ROT X', 'ROT Y', 'ROT Z'].forEach((l, i) => UI.adjust(l, o.rot[i], 5, d => { o.rot[i] += d; return false; }));
 }));
+
+// ---- Teleport > Saved Positions (the list lives in SavedPositions.txt in game) ----
+override('saved_positions_page', () => {
+  const PER_PAGE = 50, list = S.saved;
+  UI.title('Saved Positions');
+  UI.action('Save Current Position', () => {
+    let n = list.length + 1;
+    while (list.some(p => p.name === `Position ${n}`)) n++;
+    list.push({ name: `Position ${n}` });
+    S.savedPage = Math.floor((list.length - 1) / PER_PAGE);
+    toast(`Saved as Position ${n}`);
+  });
+  const pages = Math.ceil(list.length / PER_PAGE);
+  S.savedPage = Math.max(0, Math.min(S.savedPage, pages - 1));
+  if (pages > 1) UI.opt('Page', S, 'savedPage', Array.from({ length: pages }, (_, i) => `${i + 1}/${pages}`));
+  UI.separator();
+  if (!list.length) { UI.text('No saved positions yet'); return; }
+  for (const p of list.slice(S.savedPage * PER_PAGE, (S.savedPage + 1) * PER_PAGE)) {
+    UI.action(p.name, () => toast('Loading teleport destination...'));
+    UI.setRemove(() => {
+      const c = S.savedConfirm;
+      if (!c || c.entry !== p || performance.now() - c.at > 2500) {
+        S.savedConfirm = { entry: p, at: performance.now() };
+        toast(`Press Square again to delete ${p.name}`);
+        return;
+      }
+      S.savedConfirm = null;
+      list.splice(list.indexOf(p), 1);
+      toast(`Deleted ${p.name}`);
+    });
+    UI.setRename(() => {        // in game: the system keyboard
+      const name = (window.prompt('New name', p.name) ?? '').trim().slice(0, 31);
+      if (!name) { toast('Rename cancelled'); return; }
+      p.name = name;
+      toast(`Renamed to ${name}`);
+    });
+  }
+});
 
 function pedActions() {
   for (const a of D.pedActions) UI.action(a);

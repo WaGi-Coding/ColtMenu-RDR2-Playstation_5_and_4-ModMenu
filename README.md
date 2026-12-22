@@ -96,7 +96,8 @@ Tested on PS4 FW 12.00 (CUSA08519, v1.32).
 | D-Pad Left / Right | Change a value                                      |
 | X                  | Select or apply                                     |
 | Circle             | Go back or close the menu                           |
-| Square             | Remove the highlighted clothing or facial-hair part |
+| Square             | Remove the highlighted clothing or facial-hair part; delete a saved position (press twice) |
+| Triangle           | Rename a saved position (opens the system keyboard) |
 
 The menu remembers the current page and selection when closed. In clothing
 and facial-hair selectors, use Left/Right to choose a component and X to apply it.
@@ -121,13 +122,15 @@ until switched off; actions run once.
 | Slow Motion                         | Toggle  | Slows down the game                                                                                                                                         |
 | Player Ignore                       | Toggle  | NPCs ignore the player                                                                                                                                      |
 | Invisibility                        | Toggle  | Hides the player                                                                                                                                            |
-| Remove Satchel                      | Toggle  | Hides the satchel                                                                                                                                           |
-| Naked                               | Toggle  | Removes Arthur's clothing                                                                                                                                   |
-| Super Run / Super Swim / Super Jump | Toggle  | Faster running and swimming, higher jumps                                                                                                                   |
-| No-Clip                             | Submenu | Toggle No-Clip and choose its speed. Left stick flies forward/back and strafes left/right along the camera, X rises, Square sinks, hold L3 for double speed |
+| Hide Satchel                        | Toggle  | Hides the satchel on your hip; switching it off puts the same satchel back. Hidden again if the game puts it back on |
+| Naked                               | Toggle  | Removes Arthur's clothing; switching it off puts the exact outfit back. Arthur only (other characters have no body under their clothes) |
+| No Ragdoll | Toggle | You no longer fall over from hits, explosions or collisions |
+| Super Run / Super Swim | Toggle + speed | Faster running and swimming. One row each: D-Pad Left / Right picks Fast, Super Fast or Extreme, X turns it on or off. The speed choice is saved |
+| Super Jump | Toggle + height | Jump 1 to 100 m high: D-Pad Left / Right sets the height, X turns it on or off. Lands softly without falling over. The height is saved |
+| No-Clip                             | Toggle + speed | One row: D-Pad Left / Right picks Slow, Normal, Fast or Very Fast, X turns it on or off. Left stick flies forward/back and strafes left/right along the camera, X rises, Square sinks, hold L3 for double speed |
 | Money                               | Submenu | Select an amount and add or remove it                                                                                                                       |
 | Clear All Bounties                  | Action  | Clears your bounty, wanted status and bounty hunter pursuit                                                                                                 |
-| Honor                               | Submenu | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0**                                                                                       |
+| Honor                               | Submenu | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0**; **Lock Honor** keeps it at the current value                                         |
 | Outfits                             | Submenu | See [Outfits](#outfits)                                                                                                                                     |
 | Clean Player                        | Action  | Removes dirt and blood                                                                                                                                      |
 | Suicide                             | Action  | Kills the player                                                                                                                                            |
@@ -162,8 +165,11 @@ Clothing and facial-hair entries show their in-game names.
 | God Mode              | Toggle | Invincible horse             |
 | Unlimited Stamina     | Toggle | Horse stamina never drains   |
 | Invisibility          | Toggle | Hides the horse              |
-| Super Run             | Toggle | Faster horse                 |
+| Super Run             | Toggle + speed | Faster horse: D-Pad Left / Right picks Fast, Super Fast or Extreme, X turns it on or off. Jumps keep their speed but no longer shoot forward. The speed is saved |
+| Super Jump            | Toggle + height | Horse jumps 1 to 100 m high: D-Pad Left / Right sets the height, X turns it on or off. Press the horse jump button as usual; horse and rider land softly. The height is saved |
 | Never Fall Off        | Toggle | You cannot be thrown off     |
+| No Ragdoll            | Toggle | Your horse no longer falls over; it stays on the last or saddle horse after dismounting |
+| No-Clip               | Toggle + speed | Same as in Player    |
 | Speed Display         | Option | Off, MPH or KM/H             |
 | Get On Horse          | Action | Mounts your horse            |
 | Bring Horse To Me     | Action | Calls the horse to you       |
@@ -173,26 +179,32 @@ Clothing and facial-hair entries show their in-game names.
 
 ### 4. Wagon
 
+Everything here works on the wagon you sit on, or else the last wagon you used (drove,
+rode on or spawned). Trains are never affected. Each action reports whether it worked.
+
 | Feature                   | Type    | Description                 |
 | ------------------------- | ------- | --------------------------- |
 | Flip Upright              | Action  | Turns the wagon upright     |
 | Repair                    | Action  | Repairs the wagon           |
-| Get In                    | Action  | Enter the driver seat       |
-| Bring Wagon To Me         | Action  | Moves the wagon next to you |
-| Make Indestructible       | Action  | Wagon cannot be damaged     |
-| Keep Horses Hitched       | Action  | Keeps the team attached     |
-| Horses God Mode           | Action  | Invincible team             |
+| Get In                    | Action  | Takes the driver seat, or a free passenger seat when it is taken |
+| Bring Wagon To Me         | Action  | Moves the wagon and its team next to you |
+| Unbreakable               | Toggle  | The wagon takes no damage and nothing breaks off (wheels, axles, tyres) |
+| Horses God Mode           | Toggle  | The hitched horses are invincible |
+| Keep Horses Hitched       | Toggle  | The yoke cannot break and the horses cannot come loose or ragdoll; a horse that still comes loose is put back and hitched again facing forward, and one hitched backwards is turned around |
+| Never Fall Off            | Toggle  | You cannot be knocked off; if a crash still throws you off without pressing exit, you are put straight back on your seat |
+| No-Clip                   | Toggle + speed | Same as in Player    |
 | Speed Display             | Option  | Off, MPH or KM/H            |
-| Super Run, Never Fall Off | Toggle  | Same as in Horse            |
-| No-Clip                   | Submenu | Same as in Player           |
+
+All Wagon toggles are saved with Save Config.
 
 ### 5. Inventory
 
-| Feature          | Description                                                                                                                                                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Manage Inventory | The menu's items you carry, sorted by name. Left/Right changes the count (Left stops at 1); Square twice removes the item completely. The journal, satchel, pouches, documents, story items and Arthur's pocket watch are never listed                   |
-| Amount           | How many of an item one press adds (1 to 99)                                                                                                                                                                                                             |
-| Categories       | Tobacco & Alcohol, Tonics & Remedies, Snacks & Canned Food, Fresh & Foraged Food, Cooked Meat, Horse Care, Herbs & Ingredients, Kit, Fishing Bait & Lures, Valuables, Trinkets & Talismans, Pelts, Feathers, Animal Parts & Fish, Legendary Animal Parts |
+| Feature              | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manage Inventory     | The menu's items you carry, sorted by name. Left/Right changes the count (Left stops at 1); Square twice removes the item completely. The journal, satchel, pouches, documents, story items and Arthur's pocket watch are never listed                                                                                                                                                                                                                                                                                                                                                              |
+| Infinite Consumables | Toggle below Manage Inventory: tobacco, alcohol, tonics, food, horse care, herbs, raw meat, kit items and bait you use are put back a moment later, so 3 cigarettes stay 3. Opened items (a started bottle of medicine or whiskey, a started cigarette box) are covered too: using one keeps it, and opening a full one leaves the satchel as it was. It can't tell using from selling or handing over, so those come back too. Only small losses (up to 5 of an item) are put back, never a whole inventory change; valuables, trinkets, pelts and watches are not covered. Saved with Save Config |
+| Amount               | How many of an item one press adds (1 to 99)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Categories           | Tobacco & Alcohol, Tonics & Remedies, Snacks & Canned Food, Fresh & Foraged Food, Cooked Meat, Horse Care, Herbs & Ingredients, Kit, Fishing Bait & Lures, Valuables, Trinkets & Talismans, Pelts, Feathers, Animal Parts & Fish, Legendary Animal Parts                                                                                                                                                                                                                                                                                                                                            |
 
 Press X on an item to add it to your satchel. Items keep the game's limit per item:
 when a stack is full, the toast says there is no room, and an amount that only
@@ -205,10 +217,18 @@ Left/Right picks Perfect (the default), Good or Poor, and X adds that quality. I
 | Entry                | Contents                                       |
 | -------------------- | ---------------------------------------------- |
 | Teleport to Waypoint | Moves you to the map waypoint                  |
+| Saved Positions      | Your own teleport spots, see below             |
 | Towns                | Town list                                      |
 | Landmarks            | Landmark list                                  |
 | Shops                | **General Stores**, **Gunsmiths**, **Doctors** |
 | Saloons              | Saloon list                                    |
+
+**Saved Positions**: **Save Current Position** stores where you stand (and the way you face) as
+"Position 1", "Position 2", ... Below the line are all saved positions, 50 per page; with more
+than one page a **Page 1/X** row appears under Save Current Position (D-Pad Left / Right).
+X teleports there, Triangle renames the entry with the system keyboard, Square twice deletes it.
+The list is kept in `/data/ColtMenu/SavedPositions.txt` (up to 200 positions) and written
+right away, no Save Config needed.
 
 ### 7. Spawner
 
@@ -226,6 +246,7 @@ Left/Right picks Perfect (the default), Good or Poor, and X adds that quality. I
 |                     | Containers, Camp, Furniture, Food, Outdoors, Other | Object categories, sorted by label                                                                                                                                                                                                                                                                                                                                                                                       |
 |                     | Spawned Objects                                    | Select, delete or delete all listed; per object **Freeze** toggle, **Trigger Physics** action, and **POS X/Y/Z** and **ROT X/Y/Z** editing                                                                                                                                                                                                                                                                               |
 | **Train**           | Train / Direction                                  | Choose one of 32 trains (passenger, cargo, army, trolleys, handcart, ghost train, ...) and the direction of travel                                                                                                                                                                                                                                                                                                       |
+|                     | Drive Off-Track                                    | Off by default. When on, the next Spawn Train puts only the engine down in front of you, free of the tracks: drive it anywhere with **X** / **R1**, steer with the **left stick**; it follows the ground but passes through obstacles. Flip Train turns it round on the spot                                                                                                                            |
 |                     | Spawn Train                                        | Spawns the train on the nearest tracks with no crew and seats you in the engine (the handcart sets you down beside it; get on with the enter button). Drive like a story train: **X** accelerates, **R1** brakes and then reverses (up to half the top speed), **L2** rings the bell, **L3** blows the whistle, **left stick left/right** remembers which way to take at the coming junctions, up/down stops changing them; with neither pressed it holds its speed |
 |                     | Junction Control                                   | On by default. Turn off and the left stick never changes a junction                                                                                                                                                                                                                                                                                                                                                      |
 |                     | Max Speed, Acceleration                            | Top speed from 30 to 250 km/h; acceleration also sets how hard R1 brakes                                                                                                                                                                                                                                                                                                                                                 |
@@ -330,6 +351,7 @@ scanning. A ped that is already in the list stays listed when it dies, so you ca
 act on it, for example with **Bring Back To Life**. Turn on **Deselect Dead Peds** to
 drop peds from the list and the selection as soon as they die.
 
+
 ### 12. Settings
 
 | Feature                        | Type   | Description                             |
@@ -349,7 +371,14 @@ drop peds from the list and the selection as soon as they die.
 | ------------- | ----------------------------- |
 | Configuration | `/data/ColtMenu/ColtMenu.ini` |
 | Log           | `/data/ColtMenu/ColtMenu.log` |
+| Saved Positions | `/data/ColtMenu/SavedPositions.txt` |
 
 Use **Settings → Save Config** to save supported settings. The data directory
-must be writable.
+must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
+Run, Swim and Jump levels), the weather,
+time and date settings, the menu and toast positions, the spawner settings,
+Lock Honor, the train settings (train, direction, off-track, junction control,
+max speed, acceleration), the No-Clip speed, the balloon settings, the animation,
+emote and speech options, the inspector radius and Apply To All, the
+inventory amount and Infinite Consumables.
 </details>

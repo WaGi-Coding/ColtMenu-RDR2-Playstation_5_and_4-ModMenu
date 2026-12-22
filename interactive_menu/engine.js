@@ -24,11 +24,13 @@ const UI = (() => {
     action(label, fn, enabled = true) { push({ kind: 'action', label, fn: fn || (() => {}), disabled: !enabled }); },
     text(label) { push({ kind: 'action', label, fn: null }); },
     int(label, obj, key, lo, hi, step = 1) { push({ kind: 'int', label, obj, key, lo, hi, step }); },
+    toggleOpt(label, obj, key, obj2, key2, opts) { push({ kind: 'toggleOpt', label, obj, key, obj2, key2, opts }); },
     opt(label, obj, key, opts, o = {}) { push({ kind: 'opt', label, obj, key, opts, counter: !!o.counter, apply: o.apply || null }); },
     adjust(label, value, step, fn, intDisplay = false) { push({ kind: 'adjust', label, value, step, fn, intDisplay }); },
     separator() { const it = last(); if (it) it.separator = true; },
     icon(dict, tex) { const it = last(); if (it) it.icon = img(`textures/${dict}/${tex}.png`); },
     setRemove(fn) { const it = last(); if (it) it.remove = fn; },
+    setRename(fn) { const it = last(); if (it) it.rename = fn; },
     notify(msg, col = 'E8D9B8') { st.toast = { msg, col, until: performance.now() + 2500 }; },
     cursor: () => st.cursor,
     setPosition(p) { st.position = p; }, setToastPosition(p) { st.toastPosition = p; },
@@ -194,10 +196,16 @@ const UI = (() => {
         if (it.counter && it.opts.length === 0) label = `${it.label}: [NONE]`;
         else { label = it.counter ? `${it.label}: [${idx + 1}/${it.opts.length}] [ ${v} ]` : `${it.label}:  [ ${v} ]`; scroller = true; }
       }
-      const room = (scroller ? textR - 0.03 : it.kind === 'action' ? textR + 0.01 : textR - 0.015) - labelX;
+      else if (it.kind === 'toggleOpt') label = `${it.label}:  [ ${it.opts[it.obj2[it.key2] | 0] ?? ''} ]`;
+      const room = (it.kind === 'toggleOpt' ? textR - 0.052 : scroller ? textR - 0.03 : it.kind === 'action' ? textR + 0.01 : textR - 0.015) - labelX;
       text(label, labelX, ty, 22, false, hex, false, room);
       if (it.kind === 'toggle') {
         const on = it.get();
+        sprite(on ? ART.star : ART.star_outline, textR - 0.004, cy, 0.014, 0.025, on ? 240 : 166, on ? 190 : 161, on ? 86 : 156, 255);
+      } else if (it.kind === 'toggleOpt') {
+        const on = !!it.obj[it.key];
+        sprite(ART.selection_arrow_right, textR - 0.044, cy, -0.010, 0.020, ...arrow, 255);
+        sprite(ART.selection_arrow_right, textR - 0.028, cy, 0.010, 0.020, ...arrow, 255);
         sprite(on ? ART.star : ART.star_outline, textR - 0.004, cy, 0.014, 0.025, on ? 240 : 166, on ? 190 : 161, on ? 86 : 156, 255);
       } else if (it.kind === 'submenu') {
         sprite(ART.selection_arrow_right, textR - 0.004, cy, 0.013, 0.023, ...arrow, 255);
@@ -212,9 +220,12 @@ const UI = (() => {
     const sel = st.items[st.cursor];
     const scroller = isScroller(sel), helpY = bodyTop + bodyH + L.helpGap;
     sprite(ART.inkroller_1a, mx, helpY + L.helpH * 0.5, MW, L.helpH, 78, 25, 21, 255);
-    text(scroller ? 'D-Pad Left / Right: change' : 'D-Pad Up / Down: navigate', textL, helpY + 0.003, 16, false, 'E2CDAA');
-    let keys = inactive(sel) ? 'O: back' : scroller ? (sel.apply ? 'X: apply    O: back' : 'X: next value    O: back') : 'X: select    O: back';
-    if (sel.remove && !inactive(sel)) keys += '    Square: remove';
+    const renamable = sel && sel.rename && !inactive(sel);
+    const hint = renamable ? (sel.remove ? 'Square: delete    Triangle: rename' : 'Triangle: rename')
+                           : scroller ? 'D-Pad Left / Right: change' : 'D-Pad Up / Down: navigate';
+    text(hint, textL, helpY + 0.003, 16, false, 'E2CDAA');
+    let keys = inactive(sel) ? 'O: back' : sel.kind === 'toggleOpt' ? 'X: on / off    O: back' : scroller ? (sel.apply ? 'X: apply    O: back' : 'X: next value    O: back') : 'X: select    O: back';
+    if (sel.remove && !inactive(sel) && !renamable) keys += '    Square: remove';
     text(keys, textL, helpY + 0.026, 16, false, 'E2CDAA');
     drawToast(now);
   }
@@ -229,11 +240,11 @@ const UI = (() => {
 
   // ---- input (mirrors ui_tick) -------------------------------------------
   const inactive = it => !it || it.disabled || (it.kind === 'action' && !it.fn);
-  const isScroller = it => !inactive(it) && (it.kind === 'adjust' || it.kind === 'int' ||
+  const isScroller = it => !inactive(it) && (it.kind === 'adjust' || it.kind === 'int' || it.kind === 'toggleOpt' ||
                             (it.kind === 'opt' && !(it.counter && it.opts.length === 0)));
 
   function apply(ev) {
-    const { up, down, left, right, accept, cancel, remove, multiplier = 1 } = ev;
+    const { up, down, left, right, accept, cancel, remove, rename, multiplier = 1 } = ev;
     const n = st.items.length;
     if (cancel) {
       if (st.stack.length === 1) return;     // the preview stays open: Main is as far back as it goes
@@ -257,6 +268,8 @@ const UI = (() => {
         let amount = 1;
         if (it.step > 0 && (it.hi - it.lo) / it.step > 40) amount *= multiplier;
         it.obj[it.key] = Math.max(it.lo, Math.min(it.hi, it.obj[it.key] + sign * it.step * amount));
+      } else if (it.kind === 'toggleOpt' && it.opts.length > 0) {
+        it.obj2[it.key2] = Math.max(0, Math.min(it.opts.length - 1, (it.obj2[it.key2] | 0) + sign));   // stops at the ends
       } else if (it.kind === 'opt' && it.opts.length > 0) {
         const m = it.opts.length;
         if (!(it.obj[it.key] >= 0 && it.obj[it.key] < m)) it.obj[it.key] = 0;
@@ -268,8 +281,12 @@ const UI = (() => {
     if (remove && it && it.remove && !inactive(it)) {
       if (typeof it.remove === 'function') it.remove(); else api.notify(`${it.label}: removed`);
     }
+    if (rename && it && it.rename && !inactive(it)) it.rename();
     if (accept && it && !inactive(it)) {
-      if (it.kind === 'toggle') {
+      if (it.kind === 'toggleOpt') {
+        it.obj[it.key] = it.obj[it.key] ? 0 : 1;
+        api.notify(`${it.label}: ${it.obj[it.key] ? 'ENABLED' : 'DISABLED'}`, it.obj[it.key] ? 'E8C77B' : 'E2AA95');
+      } else if (it.kind === 'toggle') {
         if (it.apply) it.apply();
         else { const on = it.flip(); api.notify(`${it.label}: ${on ? 'ENABLED' : 'DISABLED'}`, on ? 'E8C77B' : 'E2AA95'); }
       } else if (it.kind === 'action') {
@@ -300,7 +317,7 @@ const UI = (() => {
   const queue = [];
   const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down',
                    a: 'left', d: 'right', Enter: 'accept', ' ': 'accept', x: 'accept', Backspace: 'cancel',
-                   Escape: 'cancel', o: 'cancel', q: 'remove', Delete: 'remove' };
+                   Escape: 'cancel', o: 'cancel', q: 'remove', Delete: 'remove', r: 'rename', F2: 'rename' };
   window.addEventListener('keydown', e => {
     const k = KEYMAP[e.key] || KEYMAP[e.key.toLowerCase()];
     if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -323,6 +340,7 @@ const UI = (() => {
       if (b(0)) held.pad.add('accept');
       if (b(1)) held.pad.add('cancel');
       if (b(2)) held.pad.add('remove');
+      if (b(3)) held.pad.add('rename');
     }
   }
 
@@ -336,7 +354,7 @@ const UI = (() => {
       const r = rs(b); r.down = true; r.since = now; r.next = now + 380;
       events.push({ [b]: 1 });
     }
-    for (const b of [...DIRS, 'accept', 'cancel', 'remove']) {
+    for (const b of [...DIRS, 'accept', 'cancel', 'remove', 'rename']) {
       const r = rs(b);
       if (!on.has(b)) { r.down = false; continue; }
       if (fresh.includes(b)) continue;
@@ -366,7 +384,12 @@ const UI = (() => {
     if (!r) return;
     const it = st.items[r.index];
     if (r.index !== st.cursor) { st.cursor = r.index; if (!isScroller(it)) return; }
-    if (isScroller(it) && r.x > hit.arrows) queue.push(r.x > hit.arrows + 0.016 ? { right: 1 } : { left: 1 });
+    if (it.kind === 'toggleOpt' && !inactive(it)) {
+      // arrows sit left of the star: textR-0.044 / -0.028, star at -0.004
+      if (r.x > hit.arrows + 0.016) queue.push({ accept: 1 });
+      else if (r.x > hit.arrows - 0.022) queue.push(r.x > hit.arrows - 0.004 ? { right: 1 } : { left: 1 });
+      else if (r.index === st.cursor) queue.push({ accept: 1 });
+    } else if (isScroller(it) && r.x > hit.arrows) queue.push(r.x > hit.arrows + 0.016 ? { right: 1 } : { left: 1 });
     else if (r.index === st.cursor) queue.push({ accept: 1 });
   });
 
