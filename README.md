@@ -115,28 +115,44 @@ until switched off; actions run once.
 
 ### 1. Player
 
-| Feature                             | Type    | Description                                                                                                                                                 |
-| ----------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| God Mode                            | Toggle  | Invincible player                                                                                                                                           |
-| Unlimited Stamina                   | Toggle  | Stamina never drains                                                                                                                                        |
-| Overpowered Cores                   | Toggle  | Keeps the cores at maximum                                                                                                                                  |
-| Unlimited Deadeye                   | Toggle  | Deadeye never drains                                                                                                                                        |
-| Never Wanted                        | Toggle  | No bounty or wanted level                                                                                                                                   |
-| Slow Motion                         | Toggle  | Slows down the game                                                                                                                                         |
-| Player Ignore                       | Toggle  | NPCs ignore the player                                                                                                                                      |
-| Invisibility                        | Toggle  | Hides the player                                                                                                                                            |
-| Hide Satchel                        | Toggle  | Hides the satchel on your hip; switching it off puts the same satchel back. Hidden again if the game puts it back on |
-| Naked                               | Toggle  | Removes Arthur's clothing; switching it off puts the exact outfit back. Arthur only (other characters have no body under their clothes) |
-| No Ragdoll | Toggle | You no longer fall over from hits, explosions or collisions |
-| Super Run / Super Swim | Toggle + speed | Faster running and swimming. One row each: D-Pad Left / Right picks Fast, Super Fast or Extreme, X turns it on or off. The speed choice is saved |
-| Super Jump | Toggle + height | Jump 1 to 100 m high: D-Pad Left / Right sets the height, X turns it on or off. Lands softly without falling over. The height is saved |
-| No-Clip                             | Toggle + speed | One row: D-Pad Left / Right picks Slow, Normal, Fast or Very Fast, X turns it on or off. Left stick flies forward/back and strafes left/right along the camera, X rises, Square sinks, hold L3 for double speed |
-| Money                               | Submenu | Select an amount and add or remove it                                                                                                                       |
-| Clear All Bounties                  | Action  | Clears your bounty, wanted status and bounty hunter pursuit                                                                                                 |
-| Honor                               | Submenu | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0**; **Lock Honor** keeps it at the current value                                         |
-| Outfits                             | Submenu | See [Outfits](#outfits)                                                                                                                                     |
-| Clean Player                        | Action  | Removes dirt and blood                                                                                                                                      |
-| Suicide                             | Action  | Kills the player                                                                                                                                            |
+| Feature                | Type            | Description                                                                                                                                                                                                     |
+| ---------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| God Mode               | Toggle          | Invincible player                                                                                                                                                                                               |
+| Unlimited Stamina      | Toggle          | Stamina never drains                                                                                                                                                                                            |
+| Overpowered Cores      | Toggle          | Keeps the cores at maximum                                                                                                                                                                                      |
+| Unlimited Deadeye      | Toggle          | Deadeye never drains                                                                                                                                                                                            |
+| Never Wanted           | Toggle          | No bounty or wanted level                                                                                                                                                                                       |
+| Slow Motion            | Toggle          | Slows down the game                                                                                                                                                                                             |
+| Player Ignore          | Toggle          | NPCs ignore the player                                                                                                                                                                                          |
+| Invisibility           | Toggle          | Hides the player                                                                                                                                                                                                |
+| Hide Satchel           | Toggle          | Hides the satchel on your hip; switching it off puts the same satchel back. Hidden again if the game puts it back on                                                                                            |
+| Naked                  | Toggle          | Removes Arthur's clothing; switching it off puts the exact outfit back. Arthur only (other characters have no body under their clothes)                                                                         |
+| No Ragdoll             | Toggle          | You no longer fall over from hits, explosions or collisions                                                                                                                                                     |
+| Run In Camp            | Toggle          | Run and sprint in camp instead of the forced walk. Works in every walk zone a script sets up; your horse keeps the camp speed limit. Off brings the walk back                                                   |
+| Tuberculosis Mode      | Toggle + option | Always a little ill: weak walk, slightly sick view, light coughs. Smoking starts an attack. D-Pad Left / Right picks Blinking or No Blinking, see [Tuberculosis Mode](#tuberculosis-mode)                        |
+| Super Run / Super Swim | Toggle + speed  | Faster running and swimming. One row each: D-Pad Left / Right picks Fast, Super Fast or Extreme, X turns it on or off. The speed choice is saved                                                                |
+| Super Jump             | Toggle + height | Jump 1 to 100 m high: D-Pad Left / Right sets the height, X turns it on or off. Lands softly without falling over. The height is saved                                                                          |
+| No-Clip                | Toggle + speed  | One row: D-Pad Left / Right picks Slow, Normal, Fast or Very Fast, X turns it on or off. Left stick flies forward/back and strafes left/right along the camera, X rises, Square sinks, hold L3 for double speed |
+| Money                  | Submenu         | Select an amount and add or remove it                                                                                                                                                                           |
+| Clear All Bounties     | Action          | Clears your bounty, wanted status and bounty hunter pursuit                                                                                                                                                     |
+| Honor                  | Submenu         | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0**; **Lock Honor** keeps it at the current value                                                                                             |
+| Outfits                | Submenu         | See [Outfits](#outfits)                                                                                                                                                                                         |
+| Clean Player           | Action          | Removes dirt and blood                                                                                                                                                                                          |
+| Ragdoll                | Action          | Knocks you down for three seconds, also out of the saddle and with **No Ragdoll** or **Never Fall Off** on; both apply again once you are up                                                                    |
+| Suicide                | Action          | Kills the player                                                                                                                                                                                                |
+
+#### Tuberculosis Mode
+
+- **Calm:** Arthur walks weakly and coughs lightly every 40 to 100 seconds, on foot or riding. The view is slightly sick, clearly weaker than in an attack and never with blinks. Nothing drains.
+- **Attack:** starts when he has finished smoking from the satchel. The view gets much worse, the coughs get heavier and more frequent, and the health core drains (a full one lasts two minutes). A cigarette also takes 10 off the core at once, a cigar 25, and smoking again during an attack costs the same on top. The emptier the core, the worse it gets: blackout blinks and no sprinting, then only walking.
+- **Getting out:** food and tonics that restore the health core buy time. After 30 seconds, filling the core ends the attack.
+- **Collapse:** at an empty core he goes down as in "A Fork in the Road", with the original sound, the screen turns black, and he wakes up six hours later at the same spot with a quarter of his core. He still lies there for a moment before he gets up.
+
+The collapse waits while he is riding, swimming, or being attacked. During missions he only coughs, the view is clear, and a running attack pauses. With a weapon drawn the cough is only heard. With Freeze Time on, no hours pass. Works with any human model; animals are not affected.
+
+D-Pad Left / Right on the toggle picks **Blinking** or **No Blinking**. No Blinking leaves out the blackout blinks and stops one that is running right away; everything else stays the same. The choice can be changed at any time, also during an attack, and is saved with the config.
+
+The walk style is always Weak while the mode is on, whatever Walk Style in Animations says. The style picked there comes back when the mode is turned off.
 
 ### Outfits
 
@@ -150,16 +166,16 @@ Clothing and facial-hair entries show their in-game names.
 
 ### 2. Weapon Options
 
-| Feature                              | Type   | Description                         |
-| ------------------------------------ | ------ | ----------------------------------- |
-| Infinite Ammo                        | Toggle | Ammunition never runs out           |
-| One Hit Kill                         | Toggle | Every hit kills                     |
-| Give All Weapons / Take All Weapons  | Action | Add or remove every weapon          |
-| Give All Ammo                        | Action | Fills the ammunition of all weapons |
-| Give All Weapons To Horse            | Action | Gives the horse every weapon        |
-| Equip Semi-Auto / Equip Best Weapons | Action | Equips the weapons from the preset  |
-| Dual Wield: Enable / Disable         | Action | Switches dual wielding              |
-| Max Upgrade All Weapons              | Action | Applies the best upgrades           |
+| Feature                              | Type   | Description                                                                                                                                                              |
+| ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Infinite Ammo                        | Toggle | Ammunition never runs out                                                                                                                                                |
+| One Hit Kill                         | Toggle | Every hit kills                                                                                                                                                          |
+| Give All Weapons / Take All Weapons  | Action | Add or remove every weapon                                                                                                                                               |
+| Give All Ammo                        | Action | Fills every ammo type to what your satchel holds, without giving or switching weapons. Throwables are filled only if you carry them                                      |
+| Give All Weapons To Horse            | Action | Gives the horse every weapon                                                                                                                                             |
+| Equip Semi-Auto / Equip Best Weapons | Action | Equips the weapons from the preset                                                                                                                                       |
+| Unlock Dual Wield                    | Toggle | Use two sidearms at once without the off-hand holster from the story: pick the second one in the weapon wheel. Off takes it away again unless you already had dual wield |
+| Max Upgrade All Weapons              | Action | Applies the best upgrades                                                                                                                                                |
 
 ### 3. Horse
 
@@ -176,6 +192,7 @@ Clothing and facial-hair entries show their in-game names.
 | Speed Display         | Option | Off, MPH or KM/H             |
 | Get On Horse          | Action | Mounts your horse            |
 | Bring Horse To Me     | Action | Calls the horse to you       |
+| Ragdoll               | Action | Knocks your horse down for three seconds, also with **No Ragdoll** on; it gets up by itself |
 | Claim Horse           | Action | Makes the nearby horse yours |
 | Max. Bonding Level    | Action | Maximum bonding              |
 | Upgrade Saddle & Tack | Action | Opens the tack upgrade       |
@@ -191,6 +208,7 @@ rode on or spawned). Trains are never affected. Each action reports whether it w
 | Repair                    | Action  | Repairs the wagon           |
 | Get In                    | Action  | Takes the driver seat, or a free passenger seat when it is taken |
 | Bring Wagon To Me         | Action  | Moves the wagon and its team next to you |
+| Ragdoll Horses            | Action  | Knocks the hitched horses down for three seconds, also with **Keep Horses Hitched** on; they get up by themselves |
 | Unbreakable               | Toggle  | The wagon takes no damage and nothing breaks off (wheels, axles, tyres) |
 | Horses God Mode           | Toggle  | The hitched horses are invincible |
 | Keep Horses Hitched       | Toggle  | The yoke cannot break and the horses cannot come loose or ragdoll; a horse that still comes loose is put back and hitched again facing forward, and one hitched backwards is turned around |
@@ -286,12 +304,13 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 | Emotes                | The 33 emotes story mode can play, each with its emote-wheel icon, in Actions, Greetings, Reactions and Taunts. Upper Body Only keeps you walking (riders always get upper body); Play Voice (on by default) adds one of Arthur's lines to greetings, taunts and a few others; Stop Emote ends one early. Online-only emotes and dances are not included: story mode does not have their animations |
 | Stop All Animations   | Ends the running animation                                                                                                                                                                                                                                                                                                                                                                          |
 | Loop Animations       | Toggle: animations repeat until stopped                                                                                                                                                                                                                                                                                                                                                             |
-| Play Sounds           | Toggle (on by default): adds the matching voice where the game has one, such as coughs and pained groans on collapses. Looped coughs keep coughing                                                                                                                                                                                                                                                  |
+| Play Sounds           | Toggle (on by default): adds the matching voice where the game has one, such as coughs and pained groans on collapses. **Collapse** plays the original scene from "A Fork in the Road" with its own sound (Arthur only, not looped). Looped coughs keep coughing                                                                                                                                    |
 | Walk Style            | Normal, Weak, Injured, Injured Leg, Very Drunk, Sad, Depressed; X applies                                                                                                                                                                                                                                                                                                                           |
 | Arthur's tuberculosis | Cough, Hard Cough, Standing Cough, Coughing Fit, Cough & Fall Off Horse (Left/Right), Collapse, Steady Yourself (Left/Right), Stumble & Collapse, Fall To The Ground, Lie On The Ground, Climb Uphill Coughing, Pass Out On Horse, Weary On Horse, Sick Idle, Freezing Collapse                                                                                                                     |
 | General               | Hacking Cough, Coughing, Sick (Hosea), Sick & Dying, Warm Hands, Drunk Dancing                                                                                                                                                                                                                                                                                                                      |
 
-Press X on an animation to play it. The first time, the animation is loaded and
+Press X on an animation to play it. After one that ends on the ground, the ped stays
+down for a moment and gets up normally. The first time, the animation is loaded and
 starts on its own a moment later. The
 same **Animations** submenu is in **Spawned Peds** and in the Inspector's **Actions**;
 there it animates the selected peds. Walk Style is only in this menu and applies to
@@ -378,7 +397,7 @@ drop peds from the list and the selection as soon as they die.
 
 Use **Settings → Save Config** to save supported settings. The data directory
 must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
-Run, Swim and Jump levels), the weather,
+Run, Swim and Jump levels and the Tuberculosis Mode blinking), the weather,
 time and date settings, the menu and toast positions, the spawner settings,
 Lock Honor, the train settings (train, direction, off-track, junction control,
 max speed, acceleration), the No-Clip speed, the balloon settings, the animation,
