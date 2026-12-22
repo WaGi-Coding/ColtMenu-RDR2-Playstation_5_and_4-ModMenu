@@ -1,5 +1,8 @@
 # **ColtMenu** - Red Dead Redemption 2 Mod Menu for Playstation 5 and Playstation 4
 
+![Platform](https://img.shields.io/badge/PLATFORM-PS5%20%26%20PS4-6f42c1?style=for-the-badge)
+![Game Version](https://img.shields.io/badge/GAME_VERSION-1.32-orange?style=for-the-badge)
+![Format](https://img.shields.io/badge/FORMAT-ELF_PAYLOAD_%26_PRX_PLUGIN-5c2d91?style=for-the-badge)
 ![Latest GitHub release](https://img.shields.io/github/v/release/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu?label=latest%20release&style=for-the-badge)
 ![GitHub release downloads](https://img.shields.io/github/downloads/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/total?label=downloads&style=for-the-badge)
 ![GitHub stars](https://img.shields.io/github/stars/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu?style=social)
