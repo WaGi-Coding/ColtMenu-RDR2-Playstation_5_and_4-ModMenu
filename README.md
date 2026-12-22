@@ -22,7 +22,7 @@
 Supports game version **1.32**: `CUSA08519` (EU) and `CUSA03041` (US).
 
 <p align="center">
-  <img alt="ColtMenu Preview" src="./ColtMenuHero.jpeg" />
+  <img alt="ColtMenu Preview" src="./ColtMenu-Hero.jpeg" />
 </p>
 
 https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
