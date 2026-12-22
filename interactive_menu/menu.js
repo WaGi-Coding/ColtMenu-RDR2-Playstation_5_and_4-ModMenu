@@ -28,7 +28,7 @@ const { page } = UI;
 const S = {
   honorNow: 0, honorValue: 0,
   custom: D.outfits.map(() => 0), beard: D.beards.map(() => 0),
-  clock: { day: 1, month: 1, year: 1899, hour: 12, minute: 0 },
+  clock: { minutes: 12 * 60, at: 0 },   // game clock: minutes since 1 Jan 1899 00:00
   applyAll: 0, radius: 30, filter: D.inspectorFilters.map((_, i) => (i === 0 || i === 7) ? 1 : 0),
   selected: new Set(),
   invPage: D.inventory.map(() => 1), grade: D.inventory.map(c => c.items.map(() => 0)),
@@ -333,29 +333,47 @@ override('speech_menu', () => {
 });
 
 // ---- World -------------------------------------------------------------------
-const daysIn = (m, y) => new Date(y, m, 0).getDate();
+const daysIn = (m, y) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const EPOCH_1899 = Date.UTC(1899, 0, 1);
+// The game clock runs like the game's: one minute every 2 real seconds (a 48-minute day),
+// held while Freeze Time is on.
+function gameClock() {
+  const c = S.clock, now = performance.now();
+  if (c.at && !V['g_feat.freeze_time']) c.minutes += (now - c.at) / 2000;
+  c.at = now;
+  return new Date(EPOCH_1899 + Math.floor(c.minutes) * 60000);
+}
+function setGameClock(year, month, day, hour, minute) {
+  S.clock.minutes = (Date.UTC(year, month - 1, day, hour, minute) - EPOCH_1899) / 60000;
+}
 override('worldtime_page', () => {
-  const c = S.clock, wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const now = gameClock(), wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pad = v => String(v).padStart(2, '0');
-  const weekday = new Date(c.year, c.month - 1, c.day).getDay();
   UI.title('Weather & Time');
-  UI.subtitle(`${wd[weekday]} ${c.day} ${mo[c.month - 1]} ${c.year}  ${pad(c.hour)}:${pad(c.minute)}`);
+  UI.subtitle(`${wd[now.getUTCDay()]} ${now.getUTCDate()} ${mo[now.getUTCMonth()]} ${now.getUTCFullYear()}  ` +
+              `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}`);
   const maxDay = daysIn(V.g_cfg_date_month, V.g_cfg_date_year);
   if (V.g_cfg_date_day > maxDay) V.g_cfg_date_day = maxDay;
   UI.toggle('Lock Weather', V, 'g_feat.lock_weather');
   UI.opt('Weather', V, 'g_cfg_weather_idx', D.weather);
-  UI.action('Apply Weather', () => toast(`Weather: ${D.weather[V.g_cfg_weather_idx]}`));
+  UI.action('Apply Weather', () => toast('Applied weather'));
   UI.separator();
   UI.toggle('Freeze Time', V, 'g_feat.freeze_time');
   UI.int('Hour', V, 'g_cfg_hour', 0, 23, 1);
   UI.int('Minute', V, 'g_cfg_minute', 0, 59, 1);
-  UI.action('Apply Time', () => { c.hour = V.g_cfg_hour; c.minute = V.g_cfg_minute; });
+  UI.action('Apply Time', () => {
+    setGameClock(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate(), V.g_cfg_hour, V.g_cfg_minute);
+    toast('Applied time');
+  });
   UI.separator();
   UI.int('Day', V, 'g_cfg_date_day', 1, maxDay, 1);
   UI.int('Month', V, 'g_cfg_date_month', 1, 12, 1);
   UI.int('Year', V, 'g_cfg_date_year', 1890, 1920, 1);
-  UI.action('Apply Date', () => { c.day = V.g_cfg_date_day; c.month = V.g_cfg_date_month; c.year = V.g_cfg_date_year; });
+  UI.action('Apply Date', () => {
+    setGameClock(V.g_cfg_date_year, V.g_cfg_date_month, V.g_cfg_date_day, now.getUTCHours(), now.getUTCMinutes());
+    toast('Applied date');
+  });
 });
 
 function nearby() { return NEARBY.filter(([m]) => m <= S.radius); }
