@@ -289,7 +289,7 @@ function animRows(walkStyle) {
   UI.action('Stop All Animations');
   UI.toggle('Loop Animations', V, 'anim.c:s_loop');
   UI.toggle('Play Sounds', V, 'anim.c:s_sound');
-  if (walkStyle) UI.opt('Walk Style', V, 'anim.c:s_walk', D.walkStyles, { apply: () => toast(`Walk style: ${D.walkStyles[V['anim.c:s_walk']]}`) });
+  if (walkStyle) UI.opt('Walk Style', V, 'anim.c:s_walk', D.walkStyles, { apply: () => toast(V['tuberculosis.c:s_on'] ? 'Walk style stays Weak in Tuberculosis Mode' : `Walk style: ${D.walkStyles[V['anim.c:s_walk']]}`) });
   UI.separator();
   D.anims.forEach((a, i) => { UI.action(a); if (i === D.tbAnimCount - 1) UI.separator(); });
 }
