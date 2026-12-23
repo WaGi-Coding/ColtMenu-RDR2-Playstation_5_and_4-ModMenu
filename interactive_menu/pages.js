@@ -162,6 +162,37 @@ window.COLT_PAGES = {
   UI.action("Add Money", A("money_add"));
   UI.action("Remove Money", A("money_remove"));
 },
+  "smoke_menu": () => {
+  UI.title("Smoking");
+  UI.subtitle("Standing or sitting: move to put it out");
+  UI.action("Stop Smoking", null);
+  UI.separator();
+  UI.action("Cigarette (On The Move)", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Cigar (On The Move)", null);
+  UI.icon("inventory_items", "consumable_cigar");
+  UI.separator();
+  UI.action("Cigarette 1", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Cigarette 2", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Cigarette 3", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Nervous Cigarette", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Sit On The Ground", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.action("Lean Back On A Wall", null);
+  UI.icon("inventory_items", "consumable_cigarette_box");
+  UI.separator();
+  UI.action("Cigar", null);
+  UI.icon("inventory_items", "consumable_cigar");
+  UI.separator();
+  UI.action("Pipe", null);
+  UI.icon("inventory_items", "kit_tobacco_pipe");
+  UI.action("Lean On A Railing", null);
+  UI.icon("inventory_items", "kit_tobacco_pipe");
+},
   "objects_menu": () => {
   UI.title("Objects");
   UI.toggle("Spawn Frozen", V, "spawner.c:s_object_freeze");

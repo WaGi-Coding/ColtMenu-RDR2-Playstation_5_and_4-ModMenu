@@ -285,12 +285,13 @@ wrap('model_group', i => {
 });
 
 // ---- Animations --------------------------------------------------------------
-function animRows(walkStyle) {
+function animRows(player) {
   UI.action('Stop All Animations');
   UI.toggle('Loop Animations', V, 'anim.c:s_loop');
   UI.toggle('Play Sounds', V, 'anim.c:s_sound');
-  if (walkStyle) UI.opt('Walk Style', V, 'anim.c:s_walk', D.walkStyles, { apply: () => toast(V['tuberculosis.c:s_on'] ? 'Walk style stays Weak in Tuberculosis Mode' : `Walk style: ${D.walkStyles[V['anim.c:s_walk']]}`) });
+  if (player) UI.opt('Walk Style', V, 'anim.c:s_walk', D.walkStyles, { apply: () => toast(V['tuberculosis.c:s_on'] ? 'Walk style stays Weak in Tuberculosis Mode' : `Walk style: ${D.walkStyles[V['anim.c:s_walk']]}`) });
   UI.separator();
+  if (player) { UI.submenu('Smoking', P('smoke_menu')); UI.icon('inventory_items', 'consumable_cigar'); }
   D.anims.forEach((a, i) => { UI.action(a); if (i === D.tbAnimCount - 1) UI.separator(); });
 }
 
