@@ -336,11 +336,13 @@ them stay silent.
 
 ### 11. World
 
-| Feature                        | Type    | Description                          |
-| ------------------------------ | ------- | ------------------------------------ |
-| Weather & Time                 | Submenu | See [Weather & Time](#weather--time) |
-| Inspector                      | Submenu | See [Inspector](#inspector)          |
-| Reveal Map (Remove Fog of War) | Action  | Uncovers the whole map               |
+| Feature                        | Type    | Description                                                                                                                                                     |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Weather & Time                 | Submenu | See [Weather & Time](#weather--time)                                                                                                                            |
+| Inspector                      | Submenu | See [Inspector](#inspector)                                                                                                                                     |
+| Reveal Map (Remove Fog of War) | Action  | Uncovers the whole map                                                                                                                                          |
+| Skip Checkpoint On First Fail  | Toggle  | The fail screen of a mission offers the game's own **Skip Checkpoint** after the first fail instead of the third. A few fails never allow it                    |
+| Skip Checkpoint Now            | Action  | Only during a mission: kills the player, even with God Mode on, so that the fail screen comes up. Choose **Skip Checkpoint** there. God Mode is back afterwards |
 
 ### Weather & Time
 
