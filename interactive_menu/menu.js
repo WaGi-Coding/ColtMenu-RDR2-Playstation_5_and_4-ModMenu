@@ -34,7 +34,8 @@ const S = {
   invPage: D.inventory.map(() => 1), grade: D.inventory.map(c => c.items.map(() => 0)),
   owned: [], ownedPage: 1,
   pedGroup: 0, pedModel: D.pedGroups.map(() => 0),
-  spawned: { ped: [], wagon: [], object: [] }, sel: { wagon: 0 }, spawnedAll: { ped: 0, object: 0 }, spawnedSort: { ped: 0, object: 0 }, moved: { key: '', steps: [] },
+  spawned: { ped: [], wagon: [], object: [] }, sel: { wagon: 0 }, spawnedAll: { ped: 0, object: 0 }, spawnedSort: { ped: 0, object: 0 }, moved: { key: '', by: [] },
+  objectPage: D.objectGroups.map(() => 1),
   speechPage: D.speech.map(() => 1), lastSpeech: null,
   saved: [], savedPage: 0, savedConfirm: null,
 };
@@ -58,7 +59,6 @@ const ACTIONS = {
   money_remove: () => toast(`Removed ${D.money[V.g_cfg_money_idx] ?? ''}`),
   teleport_waypoint: () => toast('No waypoint set'),
   stop_emote: () => toast('Emote stopped'),
-  spawn_wagon: () => spawn('wagon', D.wagons[V['spawner.c:s_wagon']]),
   spawn_train: () => toast(`Spawned ${D.trains[V['train.c:s_choice']] ?? 'train'}`),
 };
 
@@ -171,19 +171,45 @@ wrap('teleport_category', (title, cat) => {
 
 // ---- Spawner -----------------------------------------------------------------
 let spawnId = 0;
-function spawn(kind, name) {
+function spawn(kind, name, physics = false) {
   const id = ++spawnId;
-  S.spawned[kind].push({ id, name, picked: false, dist: 2 + id % 4, frozen: V['spawner.c:s_object_freeze'],
+  S.spawned[kind].push({ id, name, physics, picked: 0, dist: 2 + id % 4, frozen: V['spawner.c:s_object_freeze'] || (kind === 'object' && !physics ? 1 : 0),
     pos: [-304.97 + id, 789.30, 117.81], rot: [0, 0, 0] });
   toast(`Spawned ${name}`);
 }
 
+// The game knows which objects have physics; the preview only guesses by category and name.
+const FIXED = /^(Trees|Rocks|Plants|Fences|Doors|Signs|Street|Graveyard|Beds|Harbor)/, FIXED_NAME = /anvil|cotton bale|stove|shelf/i;
+const hasPhysics = (group, label) => !FIXED.test(group) && !FIXED_NAME.test(label);
+function physicsIcon(explain) {
+  UI.icon('blips', 'blip_rpg_underweight');
+  if (explain) UI.iconLegend('Has physics');
+}
+const noPhysics = n => toast(n === 1 ? 'This object has no physics, it always stays in place'
+  : 'These objects have no physics, they always stay in place');
+
 const kindName = (kind, n) => kind + (n === 1 ? '' : 's');
-const targets = kind => S.spawned[kind].filter(x => S.spawnedAll[kind] || x.picked);
+const last = kind => S.spawned[kind].reduce((a, b) => (!a || (b.picked || b.id) > (a.picked || a.id) ? b : a), null);
+// the ticked ones, all with Apply To All, or the one spawned last when nothing is ticked
+const targets = kind => {
+  const list = S.spawned[kind].filter(x => S.spawnedAll[kind] || x.picked);
+  return list.length || !S.spawned[kind].length ? list : [last(kind)];
+};
+// Footer legend: 0 = the row under the cursor, 1 = spawned or ticked last, 2 = the other targets.
+// Pages that act on the targets have arrows on those only.
+function arrows(kind, onlyTargets = false, hover = null) {
+  const t = targets(kind), l = last(kind), found = new Set();
+  for (const x of S.spawned[kind]) {
+    if (x === hover) found.add(0);
+    else if (x === l && (!onlyTargets || t.includes(x))) found.add(1);
+    else if (t.includes(x)) found.add(2);
+  }
+  UI.marks([...found].sort());
+}
 
 function targetLine(kind) {
   const t = targets(kind), all = S.spawnedAll[kind];
-  UI.subtitle(t.length === 1 ? `Target: ${t[0].name}`
+  UI.subtitle(t.length === 1 ? `Target: ${t[0].name}${all || t[0].picked ? '' : ' (last spawned)'}`
     : `Target: ${all ? 'all ' : ''}${t.length} ${all ? 'spawned' : 'selected'} ${kindName(kind, t.length)}`);
 }
 
@@ -195,7 +221,7 @@ function spawnedList(kind, title, submenu, page) {
     UI.toggle('Apply To All', S.spawnedAll, kind);
     UI.opt('Sort By', S.spawnedSort, kind, ['Last Spawned', 'Distance']);
     UI.submenu(submenu, P(page));
-    UI.action('Deselect All', () => { list.forEach(x => { x.picked = false; }); toast('Selection cleared'); }, picked.length > 0);
+    UI.action('Deselect All', () => { list.forEach(x => { x.picked = 0; }); toast('Selection cleared'); }, picked.length > 0);
     UI.action('Delete Selected', () => {
       S.spawned[kind] = list.filter(x => !x.picked);
       toast(`${picked.length} ${kindName(kind, picked.length)} deleted`);
@@ -204,7 +230,12 @@ function spawnedList(kind, title, submenu, page) {
     UI.separator();
     if (!list.length) { UI.action('Nothing spawned', null, false); return; }
     const order = (a, b) => (S.spawnedSort[kind] && a.dist - b.dist) || b.id - a.id;   // else newest first
-    for (const x of [...list].sort(order)) UI.check(`(${x.dist}m) ${x.name}`, x.picked, () => { x.picked = !x.picked; });
+    const shown = [...list].sort(order);
+    arrows(kind, false, shown[UI.cursorRow()]);
+    for (const x of shown) {
+      UI.check(`(${x.dist}m) ${x.name}`, !!x.picked, () => { x.picked = x.picked ? 0 : ++spawnId; });
+      if (x.physics) physicsIcon(true);
+    }
   };
 }
 
@@ -214,42 +245,67 @@ override('spawned_wagons', () => {
   const list = S.spawned.wagon, any = list.length > 0;
   if (S.sel.wagon >= list.length) S.sel.wagon = Math.max(0, list.length - 1);
   UI.title('Spawned Wagons');
+  arrows('wagon', false, list[S.sel.wagon]);
   UI.opt('Wagon', S.sel, 'wagon', list.map(x => x.name), { counter: true });
   UI.action('Delete Selected', () => { list.splice(S.sel.wagon, 1); }, any);
   UI.action('Delete All Listed', () => { list.length = 0; }, any);
 });
 
+override('wagon_menu', () => {
+  UI.title('Wagons & Boats');
+  arrows('wagon');
+  UI.opt('Model', V, 'spawner.c:s_wagon', D.wagons, { counter: true });
+  UI.action('Spawn', () => spawn('wagon', D.wagons[V['spawner.c:s_wagon']]));
+  UI.separator();
+  UI.submenu('Spawned Wagons', P('spawned_wagons'));
+});
+
 override('spawned_ped_actions', () => {
   UI.title('Spawned Ped Actions');
+  arrows('ped', true);
   targetLine('ped');
   UI.submenu('Animations', P('spawned_animations'));
   for (const a of D.pedActions) UI.action(a, () => {
     const n = targets('ped').length;
-    toast(n ? `Applied to ${n} ${kindName('ped', n)}` : 'No peds selected');
+    toast(n ? `Applied to ${n} ${kindName('ped', n)}` : 'Nothing spawned');
   });
 });
 
 override('edit_objects', () => {
   const t = targets('object'), one = t.length === 1;
   UI.title('Edit Objects');
+  arrows('object', true);
   targetLine('object');
-  if (!t.length) { UI.action('No objects selected', null, false); return; }
+  if (!t.length) { UI.action('Nothing spawned', null, false); return; }
   const key = t.map(x => x.id).join();
-  if (S.moved.key !== key) S.moved = { key, steps: [0, 0, 0, 0, 0, 0] };
+  if (S.moved.key !== key) S.moved = { key, by: [0, 0, 0, 0, 0, 0] };
   const frozen = t.every(x => x.frozen);
   UI.check('Freeze', frozen, () => {
-    t.forEach(x => { x.frozen = !frozen; });
-    toast(`${t.length} ${kindName('object', t.length)} ${frozen ? 'unfrozen' : 'frozen'}`);
+    const change = t.filter(x => !frozen || x.physics);
+    if (!change.length) { noPhysics(t.length); return; }
+    change.forEach(x => { x.frozen = !frozen; });
+    toast(`${change.length} ${kindName('object', change.length)} ${frozen ? 'unfrozen' : 'frozen'}`);
   });
-  UI.action('Trigger Physics', () => { if (frozen) toast(one ? 'Object is frozen' : 'Objects are frozen'); });
+  if (t.some(x => x.physics)) {
+    UI.action('Trigger Physics', () => {
+      const n = t.filter(x => !x.frozen).length;
+      if (!n) toast('Frozen: turn Freeze off first');
+      else if (n === t.length) toast(`Physics triggered on ${n} ${kindName('object', n)}`);
+      else toast(`Physics triggered on ${n} of ${t.length} objects (rest: frozen or no physics)`);
+    });
+    physicsIcon(false);
+  }
   // one object: where it is; several: how far they were moved since they were selected
   ['X', 'Y', 'Z', 'X', 'Y', 'Z'].forEach((axis, i) => {
-    const rot = i >= 3, step = rot ? 5 : 0.1, part = rot ? 'rot' : 'pos';
+    const rot = i >= 3, part = rot ? 'rot' : 'pos';
+    const step = +(rot ? D.rotateSteps[V['spawner.c:s_rotate_step']] : D.moveSteps[V['spawner.c:s_move_step']]);
     if (i % 3 === 0) UI.separator();
+    if (i === 0) UI.opt('Move Step', V, 'spawner.c:s_move_step', D.moveSteps);
+    if (i === 3) UI.opt('Rotate Step', V, 'spawner.c:s_rotate_step', D.rotateSteps);
     UI.adjust(`${one ? (rot ? 'ROT' : 'POS') : (rot ? 'ROTATE' : 'MOVE')} ${axis}`,
-      one ? t[0][part][i % 3] : S.moved.steps[i] * step, step, d => {
+      one ? t[0][part][i % 3] : S.moved.by[i], step, d => {
         t.forEach(x => { x[part][i % 3] = +(x[part][i % 3] + d).toFixed(3); });
-        S.moved.steps[i] += Math.round(d / step);
+        S.moved.by[i] = +(S.moved.by[i] + d).toFixed(3);
         return false;
       });
   });
@@ -299,6 +355,7 @@ function pedActions() {
 
 override('spawned_animations', () => {
   UI.title('Spawned Ped Animations');
+  arrows('ped', true);
   targetLine('ped');
   animRows(false);
 });
@@ -306,6 +363,7 @@ override('spawned_animations', () => {
 override('ped_menu', () => {
   const group = D.pedGroups[S.pedGroup];
   UI.title('Peds');
+  arrows('ped');
   UI.opt('Group', S, 'pedGroup', D.pedGroups.map(g => g.name), { counter: true });
   UI.opt('Model', S.pedModel, S.pedGroup, group.labels, { counter: true });
   UI.toggle('Spawn As Enemy', V, 'spawner.c:s_enemy');
@@ -318,13 +376,47 @@ override('ped_menu', () => {
 
 override('legendary_animals', () => {
   UI.title('Legendary Animals');
+  arrows('ped');
   for (const l of D.legendaries) UI.action(l, () => spawn('ped', l));
 });
 
-wrap('object_group', i => {
-  const grp = D.objectGroups[i];
-  UI.title(grp.name);
-  for (const l of grp.labels) UI.action(l, () => spawn('object', l));
+function objectCategory(cat) {
+  return page('objects' + cat, () => {
+    const c = D.objectGroups[cat], rows = D.objectPageRows, pages = Math.ceil(c.labels.length / rows);
+    UI.title(c.name);
+    arrows('object');
+    if (S.objectPage[cat] < 1 || S.objectPage[cat] > pages) S.objectPage[cat] = 1;
+    if (pages > 1) {
+      UI.subtitle(`${c.labels.length} objects | page ${S.objectPage[cat]} of ${pages}`);
+      UI.int('Page', S.objectPage, cat, 1, pages, 1);
+      UI.separator();
+    } else UI.subtitle(`${c.labels.length} objects`);
+    const first = (S.objectPage[cat] - 1) * rows;
+    for (const l of c.labels.slice(first, first + rows)) {
+      const physics = hasPhysics(c.name, l);
+      UI.action(l, () => spawn('object', l, physics));
+      if (physics) physicsIcon(true);
+    }
+  });
+}
+
+override('objects_menu', () => {
+  UI.title('Objects');
+  arrows('object');
+  UI.check('Spawn Frozen', V['spawner.c:s_object_freeze'], () => {
+    const on = V['spawner.c:s_object_freeze'] = V['spawner.c:s_object_freeze'] ? 0 : 1;
+    toast(on ? 'On: new objects stay in place, even with physics' : 'Off: new objects with physics can be moved');
+  });
+  UI.check('Trigger Physics On Spawn', V['spawner.c:s_object_physics'], () => {
+    const on = V['spawner.c:s_object_physics'] = V['spawner.c:s_object_physics'] ? 0 : 1;
+    toast(!on ? 'Off: new objects are only placed on the ground'
+      : V['spawner.c:s_object_freeze'] ? 'On, but Spawn Frozen keeps new objects in place'
+        : 'On: new objects with physics drop at once, others stay in place');
+  });
+  physicsIcon(false);
+  UI.submenu('Spawned Objects', P('spawned_objects'));
+  UI.separator();
+  D.objectGroups.forEach((c, i) => UI.submenu(c.name, objectCategory(i)));
 });
 
 wrap('model_group', i => {
@@ -441,6 +533,8 @@ override('inspector_menu', () => {
   UI.action('Deselect All', () => S.selected.clear(), S.selected.size > 0);
   UI.separator();
   if (!rows.length) { UI.action('No peds in range', null, false); return; }
+  const hover = rows[UI.cursorRow()], others = rows.some(r => r !== hover && (S.applyAll || S.selected.has(r[0])));
+  UI.marks([...(hover ? [0] : []), ...(others ? [2] : [])]);
   for (const [m, name] of rows)
     UI.check(`(${m}m) ${name}`, S.selected.has(m), () => { S.selected.has(m) ? S.selected.delete(m) : S.selected.add(m); });
 });
@@ -455,6 +549,7 @@ override('filter_page', () => {
 
 function targetSubtitle() {
   const n = S.applyAll ? nearby().length : S.selected.size;
+  UI.marks(n ? [2] : []);
   UI.subtitle(`Target: ${S.applyAll ? 'all ' + n + ' listed' : n + ' selected'} ped${n === 1 ? '' : 's'}`);
 }
 

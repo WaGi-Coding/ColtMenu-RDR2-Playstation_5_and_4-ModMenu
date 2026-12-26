@@ -8,7 +8,7 @@ const UI = (() => {
   // ---- state -------------------------------------------------------------
   const st = {
     stack: [], saved: [], remembered: new Map(), cursor: 0,
-    items: [], title: 'ColtMenu', subtitle: '', anim: 0, hotY: -1, hotFirst: -1,
+    items: [], title: 'ColtMenu', subtitle: '', marks: [], iconLegend: null, anim: 0, hotY: -1, hotFirst: -1,
     first: 0, scrollPage: null, toast: null, position: 0 /* 0 right, 1 left */, toastPosition: 0,
   };
 
@@ -18,6 +18,8 @@ const UI = (() => {
   const api = {
     title(s) { st.title = s; },
     subtitle(s) { st.subtitle = s || ''; },
+    marks(list) { st.marks = list; },         // arrow colors the footer explains, indexes into D.marks
+    cursorRow: () => st.cursor - st.items.length,   // from the next row on: 0 = that row
     toggle(label, obj, key) { push({ kind: 'toggle', label, get: () => !!obj[key], flip: () => { obj[key] = obj[key] ? 0 : 1; return obj[key]; } }); },
     check(label, checked, fn) { push({ kind: 'toggle', label, get: () => checked, apply: fn }); },
     submenu(label, page) { push({ kind: 'submenu', label, page }); },
@@ -29,6 +31,7 @@ const UI = (() => {
     adjust(label, value, step, fn, intDisplay = false) { push({ kind: 'adjust', label, value, step, fn, intDisplay }); },
     separator() { const it = last(); if (it) it.separator = true; },
     icon(dict, tex) { const it = last(); if (it) it.icon = img(`textures/${dict}/${tex}.png`); },
+    iconLegend(text) { const it = last(); if (it && it.icon) st.iconLegend = { icon: it.icon, text }; },   // footer
     setRemove(fn) { const it = last(); if (it) it.remove = fn; },
     setRename(fn) { const it = last(); if (it) it.rename = fn; },
     notify(msg, col = 'E8D9B8') { st.toast = { msg, col, until: performance.now() + 2500 }; },
@@ -106,6 +109,12 @@ const UI = (() => {
     g.save(); g.globalAlpha = a / 255; g.translate(X(cx), Y(cy)); if (w < 0) g.scale(-1, 1);
     g.drawImage(tint(i, r, gg, b), -pw / 2, -ph / 2, pw, ph); g.restore();
   }
+  function mark(i, x, y, w) {   // downward arrow
+    if (!ready(ART.selection_arrow_right)) return;
+    const s = w * W;
+    g.save(); g.translate(X(x), Y(y)); g.rotate(Math.PI / 2);
+    g.drawImage(tint(ART.selection_arrow_right, ...D.marks[i].rgb), -s / 2, -s / 2, s, s); g.restore();
+  }
   function rect(cx, cy, w, h, r, gg, b, a) {
     g.fillStyle = `rgba(${r},${gg},${b},${a / 255})`;
     g.fillRect(X(cx - w / 2), Y(cy - h / 2), w * W, h * H);
@@ -153,7 +162,8 @@ const UI = (() => {
 
     const hasIcons = st.items.some(i => ready(i.icon));
     const labelX = textL + (hasIcons ? 0.022 : 0);
-    const maxVisible = Math.floor((L.bottomY - bodyTop - L.bodyTopPad - L.bodyBottomPad - L.helpGap - L.helpH) / rowH);
+    const helpH = L.helpH + (st.marks.length || st.iconLegend ? 0.023 : 0);
+    const maxVisible = Math.floor((L.bottomY - bodyTop - L.bodyTopPad - L.bodyBottomPad - L.helpGap - helpH) / rowH);
     const visible = Math.min(n, maxVisible);
     const page = st.stack[st.stack.length - 1];
     if (st.scrollPage !== page) { st.first = 0; st.scrollPage = page; }
@@ -189,7 +199,7 @@ const UI = (() => {
       const arrow = hot ? [244, 216, 193] : [166, 161, 156];
       if (ready(it.icon)) sprite(it.icon, textL + 0.008, cy, 0.016, 0.028, 255, 255, 255, 255);
       let label = it.label, scroller = false;
-      if (it.kind === 'adjust') { label = it.intDisplay ? `${it.label}:  [ ${Math.round(it.value)} ]` : `${it.label}: [ ${it.value.toFixed(1)} ]`; scroller = true; }
+      if (it.kind === 'adjust') { label = it.intDisplay ? `${it.label}:  [ ${Math.round(it.value)} ]` : `${it.label}: [ ${it.value.toFixed(2)} ]`; scroller = true; }
       else if (it.kind === 'int') { label = `${it.label}:  [ ${it.obj[it.key]} ]`; scroller = true; }
       else if (it.kind === 'opt') {
         const idx = it.obj[it.key], v = it.opts[idx] ?? '';
@@ -219,7 +229,7 @@ const UI = (() => {
 
     const sel = st.items[st.cursor];
     const scroller = isScroller(sel), helpY = bodyTop + bodyH + L.helpGap;
-    sprite(ART.inkroller_1a, mx, helpY + L.helpH * 0.5, MW, L.helpH, 78, 25, 21, 255);
+    sprite(ART.inkroller_1a, mx, helpY + helpH * 0.5, MW, helpH, 78, 25, 21, 255);
     const renamable = sel && sel.rename && !inactive(sel);
     const hint = renamable ? (sel.remove ? 'Square: delete    Triangle: rename' : 'Triangle: rename')
                            : scroller ? 'D-Pad Left / Right: change' : 'D-Pad Up / Down: navigate';
@@ -227,6 +237,17 @@ const UI = (() => {
     let keys = inactive(sel) ? 'O: back' : sel.kind === 'toggleOpt' ? 'X: on / off    O: back' : scroller ? (sel.apply ? 'X: apply    O: back' : 'X: next value    O: back') : 'X: select    O: back';
     if (sel.remove && !inactive(sel) && !renamable) keys += '    Square: remove';
     text(keys, textL, helpY + 0.026, 16, false, 'E2CDAA');
+    let legendX = textL;   // what the icon and, in the game, the arrow colors mean
+    if (st.iconLegend) {
+      if (ready(st.iconLegend.icon)) sprite(st.iconLegend.icon, legendX + 0.006, helpY + 0.061, 0.012, 0.021, 255, 255, 255, 255);
+      text(st.iconLegend.text, legendX + 0.014, helpY + 0.049, 16, false, 'E2CDAA');
+      legendX += 0.014 + g.measureText(st.iconLegend.text).width / W + 0.014;
+    }
+    for (const i of st.marks) {
+      mark(i, legendX + 0.005, helpY + 0.061, 0.012);
+      text(D.marks[i].name, legendX + 0.013, helpY + 0.049, 16, false, 'E2CDAA');
+      legendX += 0.013 + g.measureText(D.marks[i].name).width / W + 0.014;
+    }
     drawToast(now);
   }
 
@@ -395,7 +416,7 @@ const UI = (() => {
 
   // ---- main loop ---------------------------------------------------------
   function build() {
-    st.items = []; st.title = 'ColtMenu'; st.subtitle = '';
+    st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null;
     const page = st.stack[st.stack.length - 1];
     if (page) page();
   }
