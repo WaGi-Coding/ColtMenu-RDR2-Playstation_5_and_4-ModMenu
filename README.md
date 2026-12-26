@@ -38,7 +38,7 @@ https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 > 2. Load the [kstuff by mja00](https://github.com/mja00/kstuff-ng/releases/tag/evergreen) **instead of** your current one, not in addition to it. If you use autoload, replace the old file there.
 > 3. Load ColtMenu as usual and start the game.
 >
-> That build is experimental and not yet confirmed with ColtMenu, so please [tell us](https://github.com/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/issues/12) if it works for you. On 13.60 and below, keep the kstuff you already use.
+> That build is experimental, but a user has [confirmed](https://github.com/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/issues/12) that ColtMenu works with it on 14.42. On 13.60 and below, keep the kstuff you already use.
 
 <details>
 <summary><strong>PS5</strong></summary>
