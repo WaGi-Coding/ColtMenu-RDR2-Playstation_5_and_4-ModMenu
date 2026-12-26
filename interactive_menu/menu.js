@@ -34,7 +34,7 @@ const S = {
   invPage: D.inventory.map(() => 1), grade: D.inventory.map(c => c.items.map(() => 0)),
   owned: [], ownedPage: 1,
   pedGroup: 0, pedModel: D.pedGroups.map(() => 0),
-  spawned: { ped: [], wagon: [], object: [] }, sel: { ped: 0, wagon: 0, object: 0 },
+  spawned: { ped: [], wagon: [], object: [] }, sel: { wagon: 0 }, spawnedAll: { ped: 0, object: 0 }, spawnedSort: { ped: 0, object: 0 }, moved: { key: '', steps: [] },
   speechPage: D.speech.map(() => 1), lastSpeech: null,
   saved: [], savedPage: 0, savedConfirm: null,
 };
@@ -170,40 +170,90 @@ wrap('teleport_category', (title, cat) => {
 });
 
 // ---- Spawner -----------------------------------------------------------------
+let spawnId = 0;
 function spawn(kind, name) {
-  S.spawned[kind].push(kind === 'object'
-    ? { name, frozen: V['spawner.c:s_object_freeze'], pos: [-304.97, 789.30, 117.81], rot: [0, 0, 0] } : { name });
-  S.sel[kind] = S.spawned[kind].length - 1;
+  const id = ++spawnId;
+  S.spawned[kind].push({ id, name, picked: false, dist: 2 + id % 4, frozen: V['spawner.c:s_object_freeze'],
+    pos: [-304.97 + id, 789.30, 117.81], rot: [0, 0, 0] });
   toast(`Spawned ${name}`);
 }
 
-function spawnedList(kind, title, label, extra) {
+const kindName = (kind, n) => kind + (n === 1 ? '' : 's');
+const targets = kind => S.spawned[kind].filter(x => S.spawnedAll[kind] || x.picked);
+
+function targetLine(kind) {
+  const t = targets(kind), all = S.spawnedAll[kind];
+  UI.subtitle(t.length === 1 ? `Target: ${t[0].name}`
+    : `Target: ${all ? 'all ' : ''}${t.length} ${all ? 'spawned' : 'selected'} ${kindName(kind, t.length)}`);
+}
+
+function spawnedList(kind, title, submenu, page) {
   return () => {
-    const list = S.spawned[kind], any = list.length > 0;
-    if (S.sel[kind] >= list.length) S.sel[kind] = Math.max(0, list.length - 1);
+    const list = S.spawned[kind], picked = list.filter(x => x.picked);
     UI.title(title);
-    UI.opt(label, S.sel, kind, list.map(x => x.name), { counter: true });
-    UI.action('Delete Selected', () => { list.splice(S.sel[kind], 1); }, any);
-    UI.action('Delete All Listed', () => { list.length = 0; }, any);
-    if (any && extra) extra(list[S.sel[kind]]);
+    UI.subtitle(`${list.length} spawned  |  ${picked.length} selected`);
+    UI.toggle('Apply To All', S.spawnedAll, kind);
+    UI.opt('Sort By', S.spawnedSort, kind, ['Last Spawned', 'Distance']);
+    UI.submenu(submenu, P(page));
+    UI.action('Deselect All', () => { list.forEach(x => { x.picked = false; }); toast('Selection cleared'); }, picked.length > 0);
+    UI.action('Delete Selected', () => {
+      S.spawned[kind] = list.filter(x => !x.picked);
+      toast(`${picked.length} ${kindName(kind, picked.length)} deleted`);
+    }, picked.length > 0);
+    UI.action('Delete All Listed', () => { S.spawned[kind] = []; toast('Spawned entities deleted'); }, list.length > 0);
+    UI.separator();
+    if (!list.length) { UI.action('Nothing spawned', null, false); return; }
+    const order = (a, b) => (S.spawnedSort[kind] && a.dist - b.dist) || b.id - a.id;   // else newest first
+    for (const x of [...list].sort(order)) UI.check(`(${x.dist}m) ${x.name}`, x.picked, () => { x.picked = !x.picked; });
   };
 }
 
-override('spawned_peds', spawnedList('ped', 'Spawned Peds', 'Ped', () => {
-  UI.separator();
+override('spawned_peds', spawnedList('ped', 'Spawned Peds', 'Actions', 'spawned_ped_actions'));
+override('spawned_objects', spawnedList('object', 'Spawned Objects', 'Edit', 'edit_objects'));
+override('spawned_wagons', () => {
+  const list = S.spawned.wagon, any = list.length > 0;
+  if (S.sel.wagon >= list.length) S.sel.wagon = Math.max(0, list.length - 1);
+  UI.title('Spawned Wagons');
+  UI.opt('Wagon', S.sel, 'wagon', list.map(x => x.name), { counter: true });
+  UI.action('Delete Selected', () => { list.splice(S.sel.wagon, 1); }, any);
+  UI.action('Delete All Listed', () => { list.length = 0; }, any);
+});
+
+override('spawned_ped_actions', () => {
+  UI.title('Spawned Ped Actions');
+  targetLine('ped');
   UI.submenu('Animations', P('spawned_animations'));
-  pedActions();
-}));
-override('spawned_wagons', spawnedList('wagon', 'Spawned Wagons', 'Wagon'));
-override('spawned_objects', spawnedList('object', 'Spawned Objects', 'Object', o => {
-  UI.separator();
-  UI.toggle('Freeze', o, 'frozen');
-  UI.action('Trigger Physics');
-  UI.separator();
-  ['POS X', 'POS Y', 'POS Z'].forEach((l, i) => UI.adjust(l, o.pos[i], 0.1, d => { o.pos[i] = +(o.pos[i] + d).toFixed(3); return false; }));
-  UI.separator();
-  ['ROT X', 'ROT Y', 'ROT Z'].forEach((l, i) => UI.adjust(l, o.rot[i], 5, d => { o.rot[i] += d; return false; }));
-}));
+  for (const a of D.pedActions) UI.action(a, () => {
+    const n = targets('ped').length;
+    toast(n ? `Applied to ${n} ${kindName('ped', n)}` : 'No peds selected');
+  });
+});
+
+override('edit_objects', () => {
+  const t = targets('object'), one = t.length === 1;
+  UI.title('Edit Objects');
+  targetLine('object');
+  if (!t.length) { UI.action('No objects selected', null, false); return; }
+  const key = t.map(x => x.id).join();
+  if (S.moved.key !== key) S.moved = { key, steps: [0, 0, 0, 0, 0, 0] };
+  const frozen = t.every(x => x.frozen);
+  UI.check('Freeze', frozen, () => {
+    t.forEach(x => { x.frozen = !frozen; });
+    toast(`${t.length} ${kindName('object', t.length)} ${frozen ? 'unfrozen' : 'frozen'}`);
+  });
+  UI.action('Trigger Physics', () => { if (frozen) toast(one ? 'Object is frozen' : 'Objects are frozen'); });
+  // one object: where it is; several: how far they were moved since they were selected
+  ['X', 'Y', 'Z', 'X', 'Y', 'Z'].forEach((axis, i) => {
+    const rot = i >= 3, step = rot ? 5 : 0.1, part = rot ? 'rot' : 'pos';
+    if (i % 3 === 0) UI.separator();
+    UI.adjust(`${one ? (rot ? 'ROT' : 'POS') : (rot ? 'ROTATE' : 'MOVE')} ${axis}`,
+      one ? t[0][part][i % 3] : S.moved.steps[i] * step, step, d => {
+        t.forEach(x => { x[part][i % 3] = +(x[part][i % 3] + d).toFixed(3); });
+        S.moved.steps[i] += Math.round(d / step);
+        return false;
+      });
+  });
+});
 
 // ---- Teleport > Saved Positions (the list lives in SavedPositions.txt in game) ----
 override('saved_positions_page', () => {
@@ -249,7 +299,7 @@ function pedActions() {
 
 override('spawned_animations', () => {
   UI.title('Spawned Ped Animations');
-  if (S.spawned.ped.length) UI.subtitle(S.spawned.ped[S.sel.ped].name);
+  targetLine('ped');
   animRows(false);
 });
 
