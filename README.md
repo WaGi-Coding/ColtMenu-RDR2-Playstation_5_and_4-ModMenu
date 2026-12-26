@@ -259,13 +259,13 @@ right away, no Save Config needed.
 |                     | Spawn As Enemy, Freeze In Place                    | Toggles applied to new peds                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawn                                              | Spawns the selected ped                                                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Legendary Animals                                  | Spawn the story legendaries with their legendary coats: Bear, Beaver, Boar, Buck, Bullgator, Cougar, Coyote, Elk, Fox, Moose, Panther, Pronghorn, Ram, Wolf and Tatanka Bison                                                                                                                                                                                                                                            |
-|                     | Spawned Peds                                       | Select a ped, delete it or delete all, then open **Animations** or run an action: Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze                                                                           |
+|                     | Spawned Peds                                       | Tick one or several peds, or turn on **Apply To All**, then open **Actions**: **Animations**, Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze                                                               |
 | **Wagons & Boats**  | Model / Spawn                                      | Choose a model and spawn it                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawned Wagons                                     | Select, delete or delete all listed                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Objects**         | Spawn Frozen                                       | Toggle: new objects do not move after surface placement                                                                                                                                                                                                                                                                                                                                                                  |
-|                     | Trigger Physics On Spawn                           | Toggle: new unfrozen objects drop at once                                                                                                                                                                                                                                                                                                                                                                                |
-|                     | Containers, Camp, Furniture, Food, Outdoors, Other | Object categories, sorted by label                                                                                                                                                                                                                                                                                                                                                                                       |
-|                     | Spawned Objects                                    | Select, delete or delete all listed; per object **Freeze** toggle, **Trigger Physics** action, and **POS X/Y/Z** and **ROT X/Y/Z** editing                                                                                                                                                                                                                                                                               |
+|                     | Trigger Physics On Spawn                           | Toggle: new unfrozen objects with physics drop at once                                                                                                                                                                                                                                                                                                                                                                   |
+|                     | 34 categories                                      | 4,810 objects, sorted by label, 50 per page: barrels, camp, furniture, kitchen, food, lamps, clothing, tools, weapons, farm, fences, doors, signs, graveyard, trees, rocks and more                                                                                                                                                                                                                                      |
+|                     | Spawned Objects                                    | The same list for objects. **Edit** has the **Freeze** toggle, **Trigger Physics** and the position and rotation: **POS X/Y/Z** and **ROT X/Y/Z** for one object, **MOVE X/Y/Z** and **ROTATE X/Y/Z** for several. **Move Step** (0.01 to 10) and **Rotate Step** (0.01 to 90) set how far one press goes                                                                                                                |
 | **Train**           | Train / Direction                                  | Choose one of 32 trains (passenger, cargo, army, trolleys, handcart, ghost train, ...) and the direction of travel                                                                                                                                                                                                                                                                                                       |
 |                     | Drive Off-Track                                    | Off by default. When on, the next Spawn Train puts only the engine down in front of you, free of the tracks: drive it anywhere with **X** / **R1**, steer with the **left stick**; it follows the ground but passes through obstacles. Flip Train turns it round on the spot                                                                                                                            |
 |                     | Spawn Train                                        | Spawns the train on the nearest tracks with no crew and seats you in the engine (the handcart sets you down beside it; get on with the enter button). Drive like a story train: **X** accelerates, **R1** brakes and then reverses (up to half the top speed), **L2** rings the bell, **L3** blows the whistle, **left stick left/right** remembers which way to take at the coming junctions, up/down stops changing them; with neither pressed it holds its speed |
@@ -281,6 +281,24 @@ right away, no Save Config needed.
 Object spawning attempts to place objects on the surface below before applying
 Freeze or Physics. If placement fails, a warning is shown and the object's
 position can be adjusted in **Spawned Objects**. Capacity is limited per type.
+Large objects such as trees and rocks appear further away, so they do not land on you.
+Objects marked with a weight icon have physics: they can fall and be pushed. All others
+(such as anvils, trees and rocks) are always frozen, because they would fall through the
+ground. You can still move them in **Edit**, where **Trigger Physics** is only shown when a
+selected object has physics. An object that does not react to physics or falls through the
+ground anyway is frozen in place and loses its icon until the game is restarted.
+
+In **Spawned Peds** and **Spawned Objects**, **Sort By** lists the last spawned or the
+nearest first, and you can delete the selected ones or all. With nothing selected,
+**Actions** and **Edit** work on the one you spawned last.
+
+On the spawner pages, arrows in the game show what is what, and the menu footer explains
+the colors in use: **red** is the row under the cursor, **yellow** the one you spawned or
+selected last, **blue** the other selected ones. Spawning something never deselects anything.
+
+With several objects selected there is no single position to show, so **MOVE** and
+**ROTATE** start at 0 and count how far you went. Every object moves from where it is
+and turns on the spot, so the arrangement keeps its shape.
 
 ### 8. Model Changer
 
@@ -313,7 +331,7 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 Press X on an animation to play it. After one that ends on the ground, the ped stays
 down for a moment and gets up normally. The first time, the animation is loaded and
 starts on its own a moment later. The
-same **Animations** submenu is in **Spawned Peds** and in the Inspector's **Actions**;
+same **Animations** submenu is under **Actions** in **Spawned Peds** and in the Inspector;
 there it animates the selected peds. Walk Style is only in this menu and applies to
 the player.
 
@@ -369,7 +387,7 @@ Select peds around you and run the Spawned Peds actions on them.
 | Ped list     | Nearby peds as `(7m) Name`, sorted live by distance; X selects or deselects. Peds that leave the radius or filter are deselected                                          |
 
 Selected peds show a blue arrow above their head, the ped under the cursor a red one.
-With Apply To All every listed ped is marked blue.
+With Apply To All every listed ped is marked blue. The menu footer explains the colors.
 
 The game's nearby-ped scan only returns living peds, so corpses cannot be found by
 scanning. A ped that is already in the list stays listed when it dies, so you can still
@@ -401,7 +419,8 @@ drop peds from the list and the selection as soon as they die.
 Use **Settings → Save Config** to save supported settings. The data directory
 must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
 Run, Swim and Jump levels and the Tuberculosis Mode blinking), the weather,
-time and date settings, the menu and toast positions, the spawner settings,
+time and date settings, the menu and toast positions, the spawner settings (with
+Apply To All and Sort By for spawned peds and objects, and the Move and Rotate Step),
 Lock Honor, the train settings (train, direction, off-track, junction control,
 max speed, acceleration), the No-Clip speed, the balloon settings, the animation,
 emote and speech options, the inspector radius and Apply To All, the
