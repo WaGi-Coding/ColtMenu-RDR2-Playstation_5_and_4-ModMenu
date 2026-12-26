@@ -30,15 +30,15 @@ https://github.com/user-attachments/assets/1cf0d14a-e608-4fe3-b35a-8e190ccd7887
 ## Installation
 
 > [!IMPORTANT]
-> **PS5 on firmware 14.xx: ColtMenu loads, but the menu doesn't open?**
+> **PS5 on firmware 14.xx: you need kstuff-ng v1.06 or newer**
 >
-> This is most likely caused by your kstuff. ColtMenu has to change the game's code while it runs, and kstuff has to allow that. The 14.xx kstuff by Fenix46 (up to v0.1.5) allows it for PS5 games only, but RDR2 is a PS4 game.
+> ColtMenu has to change RDR2's code while the game runs, and kstuff has to allow that. With some earlier 14.xx builds ColtMenu loads, but the menu doesn't open.
 >
 > 1. Restart the console.
-> 2. Load the [kstuff by mja00](https://github.com/mja00/kstuff-ng/releases/tag/evergreen) **instead of** your current one, not in addition to it. If you use autoload, replace the old file there.
+> 2. Load **`kstuff-14xx.elf`** from the [latest kstuff-ng release by EchoStretch](https://github.com/EchoStretch/kstuff-ng/releases) **instead of** your current kstuff, not in addition to it. If you use autoload, replace the old file there.
 > 3. Load ColtMenu as usual and start the game.
 >
-> That build is experimental, but a user has [confirmed](https://github.com/WaGi-Coding/ColtMenu-RDR2-Playstation_5_and_4-ModMenu/issues/12) that ColtMenu works with it on 14.42. On 13.60 and below, keep the kstuff you already use.
+> Don't take `kstuff.elf` on 14.xx, that file is for 13.60 and below. If ColtMenu already works for you on 13.60 or below, keep the kstuff you have.
 
 <details>
 <summary><strong>PS5</strong></summary>
