@@ -61,11 +61,12 @@ Just load the Payload `ColtMenu_Loader_v1.x.elf` in your Payload-Manager and sta
 3. Select Red Dead Redemption 2 and enable `ColtMenu.prx`.
 4. Start the game and open the menu with **R3 + D-Pad Right**.
 
-Tested on PS5 FW 13.60 (CUSA08519, v1.32).
 
 </details>
 
 </blockquote>
+
+Tested on PS5 FW 13.60 (CUSA08519, v1.32).
 
 </details>
 
@@ -93,9 +94,10 @@ or
 ```
 
 Turn on the GoldHEN Plugin Loader and start the game. The PS4 Build is the same as the PS5 Build, only the SELF signing info differs.
-Tested on PS4 FW 12.00 (CUSA08519, v1.32).
 
 </blockquote>
+
+Tested on PS4 FW 12.00 (CUSA08519, v1.32)
 
 </details>
 
