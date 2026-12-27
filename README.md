@@ -59,7 +59,7 @@ Just load the Payload `ColtMenu_Loader_v1.x.elf` in your Payload-Manager and sta
 1. Copy `ColtMenu.prx` to `/data/nexHEN/plugins/` on the PS5, for example via FTP.
 2. Open **Settings → ★ nexHEN Toolbox → Plugins → Plugin Autoload**.
 3. Select Red Dead Redemption 2 and enable `ColtMenu.prx`.
-4. Start the game and open the menu with **R3 + D-Pad Right**.
+4. Start the game and open the menu with **R3 + D-Pad Right** (you can [change that](#hotkeys)).
 
 
 </details>
@@ -107,16 +107,18 @@ Tested on PS4 FW 12.00 (CUSA08519, v1.32)
 
 | Input              | Action                                              |
 | ------------------ | --------------------------------------------------- |
-| R3 + D-Pad Right   | Open or close the menu                              |
+| R3 + D-Pad Right   | Open or close the menu. Other buttons: **Settings → Hotkeys → Open Menu** |
 | D-Pad Up / Down    | Navigate                                            |
 | D-Pad Left / Right | Change a value                                      |
+| L1 / R1            | Previous / next page of a long list. Every page remembers the row you were on, a new one starts at the top |
 | X                  | Select or apply                                     |
 | Circle             | Go back or close the menu                           |
-| Square             | Remove the highlighted clothing or facial-hair part; delete a saved position (press twice) |
-| Triangle           | Rename a saved position (opens the system keyboard) |
+| Square             | Add the highlighted row to **Favorites**, or take it out again. Rows with something to remove do that instead: clothing, satchel items, flight points, saved positions and outfits (press twice) |
+| Triangle           | Give the highlighted row a hotkey, see [Hotkeys](#hotkeys). On a saved position or outfit: rename it (opens the system keyboard) |
+| R3                 | On a favorite or a hotkey: show it on its own page of the menu. **Circle** brings you back |
 
-The menu remembers the current page and selection when closed. In clothing
-and facial-hair selectors, use Left/Right to choose a component and X to apply it.
+The menu remembers the current page and selection when closed. The bottom of the menu always
+shows the buttons and what they do on the highlighted row.
 </details>
 
 ---
@@ -126,7 +128,33 @@ and facial-hair selectors, use Left/Right to choose a component and X to apply i
 Main menu entries are listed in their in-game order. Toggles keep their state
 until switched off; actions run once.
 
-### 1. Player
+### 1. Favorites
+
+Your own page with the rows you use most. Press **Square** on any row of the menu to add it, and
+Square again to take it out. A favorite is the same row as the original: it shows the same value and
+does the same thing.
+
+- A gold star on the left marks every favorite in the rest of the menu. A small golden controller next to it means the row has a hotkey.
+- **R3** on a favorite takes you to the row in the menu itself, **Circle** brings you back to Favorites.
+- The footer says where a favorite comes from, so you can tell the player's God Mode from the horse's: `From: Horse`.
+- Some settings are on several pages, such as No-Clip. The footer then also names the others: `From: Player (shared with Horse, Wagon)`.
+- Up to 64 rows. **Settings → Save Config** keeps them after a restart; until then the page says "Not saved yet".
+- Not possible: rows that already use Square or Triangle (clothing, satchel items, flight points, saved positions and outfits), number rows such as **POS X**, and lists of peds or objects around you, because they change all the time.
+
+**Sets** use several favorites with one press, for example God Mode for you, your horse and the wagon's horses:
+
+1. Add everything you want in the set to Favorites, then open **Create Set** at the bottom of the page.
+2. Mark the rows with **X**. For an option such as Hour, **Left / Right** picks the value the set gives it.
+3. **Save Set** asks for a name. The set is now at the top of Favorites, and **Triangle** gives it a hotkey like any other row.
+
+- **X** or its hotkey switches everything in the set on together. If everything is on already, it all goes off together.
+- Options get their value and actions run when the set is switched on. Switching it off only turns the toggles off. A set without toggles does everything on each press.
+- The footer says how many are on: `2 of 3 on`.
+- **Square** on a set opens it: add or take out rows, rename it or delete it (press twice).
+- A set keeps its rows even if you remove them from Favorites. Submenus cannot be part of a set.
+- Up to 20 sets with 20 rows each. **Settings → Save Config** keeps them, together with the favorites.
+
+### 2. Player
 
 | Feature                | Type            | Description                                                                                                                                                                                                     |
 | ---------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -172,12 +200,26 @@ The walk style is always Weak while the mode is on, whatever Walk Style in Anima
 | Feature                          | Description                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The Wittemore (High / Low Honor) | Equips the blue or red Wittemore suit                                                                                                                                                                                                                                                                                                                                              |
-| Custom Clothing                  | Pick a component per category (hats, hair, coats, shirts, vests, pants, boots, gloves, neckties, neckwear, suspenders, spats, chaps, accessories, belts, gunbelts, badges, cloaks, satchels, spurs, holsters, masks) with Left/Right and apply it with X. Use **Apply All Clothing** to wear the whole selection. Press **Square** to remove the part of the highlighted category. |
-| Beard & Face Hair                | Select chin beards, chops and mustaches, apply them with X or **Apply all Facial Hair**, remove them with **Square**, or use **Shave Clean**                                                                                                                                                                                                                                       |
+| Custom Clothing                  | One row per category: hats, hair, coats, shirts, vests, pants, boots, gloves, neckties, neckwear, suspenders, spats, chaps, accessories, belts, gunbelts, badges, cloaks, satchels, spurs, holsters, masks |
+| Beard & Face Hair                | Chin beards, chops and mustaches, plus **Shave Clean** |
+| Save Current Outfit              | Saves everything you wear, with hair and beard, under a name you type in. A name that is already used gets a number |
+| Load Outfit                      | Your saved outfits, 50 per page: **X** wears one, **Triangle** renames it, **Square** twice deletes it |
+
+Custom Clothing and Beard & Face Hair start with what you really wear, and the first choice of every row is **Off**.
+
+- **Left / Right** puts the piece on right away, so you see it while you scroll.
+- **X** undoes the row, **Square** takes the piece off.
+- **Reset All** brings back exactly what you wore before the changes, also after leaving the page.
+- **Apply All** keeps the current look as the new starting point for Reset All.
+- **Current (not listed)** stands for a piece you wear that the list does not have.
 
 Clothing and facial-hair entries show their in-game names.
 
-### 2. Weapon Options
+**Saved outfits** (up to 200) are kept in `/data/ColtMenu/Outfits.txt` and written right away, no Save
+Config needed. **Save Current Outfit** and **Load Outfit** are also at the bottom of Custom Clothing. The
+face and body are never changed. Hair and beard only come along for the character the outfit was saved with.
+
+### 3. Weapon Options
 
 | Feature                              | Type   | Description                                                                                                                                                              |
 | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -190,7 +232,7 @@ Clothing and facial-hair entries show their in-game names.
 | Unlock Dual Wield                    | Toggle | Use two sidearms at once without the off-hand holster from the story: pick the second one in the weapon wheel. Off takes it away again unless you already had dual wield |
 | Max Upgrade All Weapons              | Action | Applies the best upgrades                                                                                                                                                |
 
-### 3. Horse
+### 4. Horse
 
 | Feature               | Type   | Description                  |
 | --------------------- | ------ | ---------------------------- |
@@ -210,7 +252,7 @@ Clothing and facial-hair entries show their in-game names.
 | Max. Bonding Level    | Action | Maximum bonding              |
 | Upgrade Saddle & Tack | Action | Opens the tack upgrade       |
 
-### 4. Wagon
+### 5. Wagon
 
 Everything here works on the wagon you sit on, or else the last wagon you used (drove,
 rode on or spawned). Trains are never affected. Each action reports whether it worked.
@@ -231,7 +273,7 @@ rode on or spawned). Trains are never affected. Each action reports whether it w
 
 All Wagon toggles are saved with Save Config.
 
-### 5. Inventory
+### 6. Inventory
 
 | Feature              | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -246,7 +288,7 @@ partly fits adds what fits. Pelts, goat hair and sheep wool have one row each:
 Left/Right picks Perfect (the default), Good or Poor, and X adds that quality. Item names come from the game. The item list is from
 [Rampagio](https://github.com/Evasion3356/Rampagio)'s catalog (MIT).
 
-### 6. Teleport
+### 7. Teleport
 
 | Entry                | Contents                                       |
 | -------------------- | ---------------------------------------------- |
@@ -259,16 +301,17 @@ Left/Right picks Perfect (the default), Good or Poor, and X adds that quality. I
 
 **Saved Positions**: **Save Current Position** stores where you stand (and the way you face) as
 "Position 1", "Position 2", ... Below the line are all saved positions, 50 per page; with more
-than one page a **Page 1/X** row appears under Save Current Position (D-Pad Left / Right).
+than one page a **Page** row appears under Save Current Position (D-Pad Left / Right, or L1 / R1 anywhere).
 X teleports there, Triangle renames the entry with the system keyboard, Square twice deletes it.
 The list is kept in `/data/ColtMenu/SavedPositions.txt` (up to 200 positions) and written
 right away, no Save Config needed.
 
-### 7. Spawner
+### 8. Spawner
 
 | Menu                | Feature                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Peds**            | Group / Model                                      | Choose a group and a model                                                                                                                                                                                                                                                                                                                                                                                               |
+|                     | Gender                                             | For horses and animals the game has as male and female, see [Gender](#gender) |
 |                     | Spawn As Enemy, Freeze In Place                    | Toggles applied to new peds                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawn                                              | Spawns the selected ped                                                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Legendary Animals                                  | Spawn the story legendaries with their legendary coats: Bear, Beaver, Boar, Buck, Bullgator, Cougar, Coyote, Elk, Fox, Moose, Panther, Pronghorn, Ram, Wolf and Tatanka Bison                                                                                                                                                                                                                                            |
@@ -359,9 +402,20 @@ no collision.
 **Origin** is the same setting as on the **Edit** page. With **Last Selected**, the object you selected
 last is the one that follows your look, and the others keep their places around it.
 
-### 8. Model Changer
+#### Gender
 
-Choose a ped model from the categorized lists, then select **Change Model**.
+The **Gender** row is below the model of horses and animals, here and in the Model Changer. Left / Right picks Male
+or Female:
+
+- Horses: stallion or mare.
+- Elk, moose, buffalo, pronghorn and bighorn sheep: the males have the antlers or the bigger horns.
+- Whitetail buck and doe, bull and cow, rooster and chicken are two models: the row takes you to the other one in the list.
+- The game has only one look for all other animals, the row is gray there.
+
+### 9. Model Changer
+
+Choose a ped model from the categorized lists, then select **Change Model**. Horses and
+animals also have the [Gender](#gender) row.
 Weapons, equipped slots and ammunition captured from Arthur are also restored
 when switching from an animal to a human model. **Reset To Arthur** attempts to
 restore Arthur's captured appearance and weapons. These backups only last until
@@ -374,7 +428,7 @@ Some models may not be usable as player models. Dismount, leave vehicles and
 disable No-Clip and Naked before changing models. Bird control contexts are
 enabled while the menu is closed and No-Clip and teleport are inactive.
 
-### 9. Animations
+### 10. Animations
 
 | Feature               | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -394,7 +448,7 @@ same **Animations** submenu is under **Actions** in **Spawned Peds** and in the 
 there it animates the selected peds. Walk Style is only in this menu and applies to
 the player.
 
-### 10. Speech
+### 11. Speech
 
 Arthur's voice lines, about 950 of them, taken from the game's speech banks and
 grouped into categories: Coughing, Greetings,
@@ -411,7 +465,84 @@ Press X on a line to speak it. Each line has several takes, and a random one is
 picked every time. The lines are Arthur's own, so after a model change most of
 them stay silent.
 
-### 11. World
+### 12. Camera
+
+| Entry                     | Contents                                                                                                                                                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free Cam                  | Fly around with your own camera while you stay where you are, see [Free Cam](#free-cam)                                                                                                                                                                                                                                            |
+| Views                     | Cameras that move by themselves while you play on, see [Views](#views)                                                                                                                                                                                                                                                             |
+| Camera Flight             | Set up to 32 points and fly smoothly through all of them, with their angle and zoom. **Seconds Per Point**, **Repeat** (Once, In Circles, Back And Forth), **Always Look At Me**. X on a point goes there with the Free Cam, Square removes it. Without the Free Cam, **Add This Picture As A Point** takes what you see right now |
+| Watch Someone             | People and animals around you, nearest first. X lets the camera follow one of them; the Views and the Free Cam are about them then. **Me** brings it back                                                                                                                                                                          |
+| Lens                      | For the Free Cam, the Views and the flights: **Field Of View** (5 to 130 degrees), **Tilt**, **Depth Of Field** (up to **Miniature World**, which makes the world look like a model), what to **Focus On**, **Handheld Shake** (up to Earthquake) and **Motion Blur**. **Reset The Lens** gives you the normal picture again                      |
+| Filters & Effects         | For the whole game, also without the Free Cam, see [Filters & Effects](#filters--effects)                                                                                                                                                                                                                                          |
+| Game Camera               | The normal camera while you play: **View** (Close, Normal, Far, First Person), **Own Distance** (1 to 35 m), **Own Shoulder**, **Own Field Of View** (25 to 110 degrees, normal again while you aim), **Look Straight Up And Down**, **No Camera Shake**                                                                           |
+| Hide HUD                  | Toggle: no HUD and no map while the menu is closed. The Free Cam has its own switch                                                                                                                                                                                                                                                |
+| Everything Back To Normal | Turns off everything on these pages                                                                                                                                                                                                                                                                                                |
+
+### Free Cam
+
+Turn it on with X, D-Pad Left / Right picks the speed (Snail to Rocket). You stay where you
+are and cannot be moved meanwhile. The buttons work while the menu is closed:
+
+| Button                   | Action                                            |
+| ------------------------ | ------------------------------------------------- |
+| Left stick / right stick | Fly / look. Both also work while the menu is open |
+| X / Square               | Up / down                                         |
+| L3 (hold)                | Double speed                                      |
+| L2 / R2                  | Zoom out / in                                     |
+| L1 / R1                  | Tilt the picture                                  |
+| Triangle                 | Teleport me here, the camera stays                |
+| D-Pad Up                 | Level picture and normal zoom again               |
+| D-Pad Down               | HUD and map on / off                              |
+| D-Pad Left               | Add a point for a Camera Flight                   |
+| D-Pad Right              | The camera stays, you can move again              |
+| Circle                   | Leave the Free Cam, back to the player            |
+
+- **Teleport Me Here** puts you on the ground below the camera, which stays. **Teleport Me Here
+  And Leave** also ends the Free Cam. Your horse or wagon comes along.
+- **Back To Where I Was** undoes the last teleport from here.
+- **Camera Stays, I Walk** with **Always Look At Me** or **Move Along With Me** makes your own
+  camera angle for playing. In Camera Flight and Watch Someone the same switch is called
+  **I Can Walk Meanwhile**.
+- With **Place By Hand** in the spawner, objects follow where the Free Cam looks.
+- **Bring The Camera To Me** puts the camera back behind you.
+- **Smooth Flying**, **Look Speed** and **Invert Up / Down** change how it flies.
+- **Show The Buttons** shows the button help for a moment when the menu closes. Turn it off for a clean picture.
+
+The Free Cam ends when you die and when the screen turns black (sleeping, some missions). It
+cannot be used together with No-Clip.
+
+### Views
+
+| View             | What it does                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| Orbit            | Circles around you                                                                               |
+| Top Down         | From straight above, like the first GTA                                                          |
+| Side View        | Always from the same side, like a 2D platformer                                                  |
+| Face To Face     | Always in front of your face                                                                     |
+| Boot Cam         | Just above the ground, right behind you                                                          |
+| Through The Eyes | Of your horse, or of whoever you watch                                                           |
+| TV Broadcast     | Waits ahead of you, films you passing by, then cuts to the next spot. Best on a horse or a train |
+| Vertigo          | Zooms in while moving away: only the background changes                                          |
+
+Select a view again to turn it off. Distance, height, direction and speed are below the list,
+depending on the view. Scenes of the game are shown with their own cameras.
+
+### Filters & Effects
+
+| Feature              | Description                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Photo Filter         | The 38 filters of the photo mode, with **Filter Strength**                                                                        |
+| Screen Effect        | 56 effects of the game, such as Drunk, Old Film, Eagle Eye, Dark Glasses or Old Photo, with **Effect Strength**                   |
+| Mood                 | Light, fog and colors from missions, dreams and trailers, such as Thick Fog, Sandstorm or Night In Colter, with **Mood Strength** |
+| Brightness, Contrast | From 0 and 100 % on. While one of them is changed, the picture no longer adapts to light and dark                                 |
+| Picture Format       | Black bars: Cinema 2.39:1 and 1.85:1, Extra Wide 3:1, Old TV 4:3, Square 1:1, Phone 9:16                                          |
+| Guide Lines          | Thirds, Golden Ratio or Center Cross                                                                                              |
+| Speed Of Time        | Half Speed down to Stopped. The Free Cam and Camera Flights keep their own speed, so you can fly around a frozen moment           |
+
+A filter, an effect and a mood can be combined. **Turn All Of This Off** ends everything on this page.
+
+### 13. World
 
 | Feature                        | Type    | Description                                                                                                                                                     |
 | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -454,14 +585,50 @@ act on it, for example with **Bring Back To Life**. Turn on **Deselect Dead Peds
 drop peds from the list and the selection as soon as they die.
 
 
-### 12. Settings
+### 14. Settings
 
 | Feature                        | Type   | Description                             |
 | ------------------------------ | ------ | --------------------------------------- |
-| Menu Position / Toast Position | Option | Where the menu and notifications appear |
-| Save Config                    | Action | Writes the settings to the ini file     |
-| Load Config                    | Action | Reloads the settings from the ini file  |
-| Delete Config                  | Action | Deletes the ini file                    |
+| UI Position / Toast Position   | Option | Where the menu and notifications appear |
+| Hotkeys                        | Submenu | See [Hotkeys](#hotkeys)                |
+| Save Config                    | Action | Writes the settings, favorites, sets and hotkeys to their files |
+| Load Config                    | Action | Goes back to what was saved last, also for favorites, sets and hotkeys |
+| Delete Config                  | Action | Deletes the saved settings, favorites, sets and hotkeys; what is set right now stays until the game restarts |
+
+### Hotkeys
+
+**Open Menu** is always the first row: the buttons that open and close the menu, R3 + D-Pad Right at first.
+Set others the same way as for a hotkey (steps 2 and 3 below).
+
+- As long as not all of its buttons are set, the old ones keep working, so you cannot lock yourself out.
+- **Square** on the row brings back R3 + D-Pad Right.
+- **Settings → Save Config** keeps the new buttons after a restart.
+- If you forget them, delete `/data/ColtMenu/Shortcuts.txt` and restart the game. This also deletes the favorites, sets and hotkeys.
+- Buttons that do something in the menu, such as X, still do that when you press them first to close it.
+
+All other rows use something of the menu without opening it, by pressing 2, 3 or 4 buttons together.
+
+1. Press **Triangle** on any row. It is added to **Settings → Hotkeys**, still without buttons. Pressing Triangle again on that row takes you there.
+2. On the Hotkeys page, **Left / Right** picks 2, 3 or 4 buttons. Buttons you already set are kept.
+3. Press **X**, then press the buttons one after another or together. Only the missing ones are asked for; on a complete hotkey you set all of them again. After 5 seconds without a button everything stays as it was. A stick counts as a button too: push it in the direction you want. Until you are done and have let go of everything, the game gets no input at all, so nobody walks, aims or looks around.
+4. Close the menu and press the buttons together.
+
+- Toggles switch on and off, actions run, choices go to the next value, and submenus open right there. A message names what happened, such as `God Mode (Horse): ENABLED`.
+- Hotkeys cannot get in each other's way: buttons that are already used, that are part of another hotkey, or that open the menu are refused, and you are told which one it is.
+- A hotkey only works when exactly its buttons are held, while the menu, the pause menu and the keyboard are closed. The game does not react to these buttons until you let go of them.
+- You can keep one button held and press the other again and again: the hotkey goes off every time. With R3 held you can also go straight on to another hotkey with R3.
+- **R3** on a hotkey takes you to its row in the menu, **Circle** brings you back to Hotkeys.
+- A small golden controller on the left marks every row with a finished hotkey, in the menu and in Favorites.
+- All buttons work except Options, PS and Create / Share. **Square** twice removes a hotkey. Up to 64 hotkeys.
+- Both sticks work in eight directions: up, down, left, right and the four diagonals. An L or R with an arrow shows which stick and where to push it.
+  - A hotkey needs at least one real button, otherwise walking would set it off. Each stick can be in it once.
+  - A stick that is part of the hotkey does not move you or the camera until you let go of it. Hotkeys without a stick work while you walk and look around.
+- **Settings → Save Config** keeps them after a restart, together with the favorites.
+- The rows that cannot be a favorite cannot have a hotkey either.
+
+### 15. Credits
+
+Who made the menu, how to reach them and how to support them.
 </details>
 
 ---
@@ -474,15 +641,22 @@ drop peds from the list and the selection as soon as they die.
 | Configuration | `/data/ColtMenu/ColtMenu.ini` |
 | Log           | `/data/ColtMenu/ColtMenu.log` |
 | Saved Positions | `/data/ColtMenu/SavedPositions.txt` |
+| Saved Outfits | `/data/ColtMenu/Outfits.txt` |
+| Favorites, sets, hotkeys, Open Menu buttons | `/data/ColtMenu/Shortcuts.txt` |
 
-Use **Settings → Save Config** to save supported settings. The data directory
+Use **Settings → Save Config** to save supported settings, favorites, sets and hotkeys (with the buttons of Open Menu). Saved
+positions and outfits are written right away. The data directory
 must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
 Run, Swim and Jump levels and the Tuberculosis Mode blinking), the weather,
 time and date settings, the menu and toast positions, the spawner settings (with
-Apply To All and Sort By for spawned peds and objects, the Move and Rotate Step,
+Apply To All and Sort By for spawned peds and objects, the animals' Gender, the Move and Rotate Step,
 Place By Hand, Follow and Origin),
 Lock Honor, the train settings (train, direction, off-track, junction control,
-max speed, acceleration), the No-Clip speed, the balloon settings, the animation,
+max speed, acceleration), the No-Clip speed, the balloon settings, the camera settings
+(not the Free Cam, view or flight itself, and not the Speed Of Time), the animation,
 emote and speech options, the inspector radius and Apply To All, the
 inventory amount and Infinite Consumables.
+
+If the menu does not open or something does not work, please attach `ColtMenu.log` to your issue. It shows how far
+the menu got: whether it runs in the game, found the player, saw the buttons and was opened.
 </details>
