@@ -27,7 +27,13 @@ const { page } = UI;
 // Pretend state for the hand-written pages.
 const S = {
   honorNow: 0, honorValue: 0,
-  custom: D.outfits.map(() => 0), beard: D.beards.map(() => 0),
+  // what the player wears: the choice of every row (0 = Off) and what it was before the changes
+  worn: Object.fromEntries(['outfits', 'beards'].map(k => [k, D[k].map(c => {
+    const on = ['Hats', 'Hair', 'Coats', 'Shirts', 'Pants', 'Boots', 'Suspenders', 'Gunbelts', 'Satchels', 'Holster R', 'Mustache'].includes(c.label) ? 1 : 0;
+    return { option: on, before: on };
+  })])),
+  // sets: { name, members: [{ e, value }] }; the draft is what the Create Set page shows until it is saved
+  favorites: [], hotkeys: [], sets: [], draft: { members: [] }, editing: null, openAt: -1, recording: null, jump: -1, confirm: null,
   clock: { minutes: 12 * 60, at: 0 },   // game clock: minutes since 1 Jan 1899 00:00
   applyAll: 0, radius: 30, filter: D.inspectorFilters.map((_, i) => (i === 0 || i === 7) ? 1 : 0),
   selected: new Set(),
@@ -38,7 +44,13 @@ const S = {
   objectPage: D.objectGroups.map(() => 1),
   hand: null, held: { turn: [0, 0, 0], move: [0, 0, 0] },   // the objects placed by hand; how the last new one was held
   speechPage: D.speech.map(() => 1), lastSpeech: null,
-  saved: [], savedPage: 0, savedConfirm: null,
+  saved: [], savedPage: 1, savedConfirm: null,
+  outfits: [], outfitPage: 1,
+  // the buttons that open the menu: `on` works, the rest is what the row shows
+  menuKeys: { name: 'Open Menu', path: 'Open Menu', menu: true, slots: 2, buttons: ['R3', 'Right', null, null], on: ['R3', 'Right'] },
+  keptShortcuts: null, unsaved: false,   // what Save Config wrote; changed since then
+  gender: 0, shownGender: 0, genderOf: null,
+  camera: { view: -1, target: 0, before: false, points: [], numbers: D.cameraViews.map(v => ({ distance: v.distance, height: v.height })) },
 };
 // A few things already in the satchel, so Manage Inventory has rows to adjust.
 for (const [cat, i, count] of [[0, 0, 3], [1, 0, 5], [5, 0, 2], [8, 0, 10]])
@@ -52,6 +64,12 @@ const OPTIONS = {
   jump_names: () => Array.from({ length: 100 }, (_, i) => `${i + 1} m`),
 };
 
+const CAMERA = 'camera.c:', EFFECTS = 'camera_fx.c:';   // whose variables
+function effectsOff() {
+  for (const k of ['s_filter', 's_effect', 's_mood', 's_brightness', 's_format', 's_lines', 's_time']) V[EFFECTS + k] = 0;
+  for (const k of ['s_filter_strength', 's_effect_strength', 's_mood_strength', 's_contrast']) V[EFFECTS + k] = 100;
+}
+
 // ---- actions ---------------------------------------------------------------
 const ACTIONS = {
   clear_bounties: () => toast('Bounties cleared: $0.00'),
@@ -60,6 +78,16 @@ const ACTIONS = {
   money_remove: () => toast(`Removed ${D.money[V.g_cfg_money_idx] ?? ''}`),
   teleport_waypoint: () => toast('No waypoint set'),
   stop_emote: () => toast('Emote stopped'),
+  lens_reset: () => Object.assign(V, { 'camera.c:s_fov': 50, 'camera.c:s_roll': 0, 'camera.c:s_dof': 0, 'camera.c:s_shake': 0, 'camera.c:s_blur': 0 }),
+  effects_off: () => { effectsOff(); toast('All filters and effects are off'); },
+  everything_off: () => {
+    effectsOff();
+    ACTIONS.lens_reset();
+    for (const k of ['s_free', 's_walk', 's_own_view', 's_own_distance_on', 's_shoulder_on', 's_own_fov_on', 's_free_pitch', 's_no_shake', 's_hide_hud', 's_free_no_hud']) V[CAMERA + k] = 0;
+    S.camera.view = -1;
+    S.camera.target = 0;
+    toast('The camera is back to normal');
+  },
   spawn_train: () => toast(`Spawned ${D.trains[V['train.c:s_choice']] ?? 'train'}`),
 };
 
@@ -68,10 +96,31 @@ override('settings_page', () => {
   UI.title('Settings');
   UI.opt('UI Position', UI.state, 'position', ['Right', 'Left']);
   UI.opt('Toast Position', UI.state, 'toastPosition', ['Bottom', 'Top']);
+  UI.submenu('Hotkeys', P('hotkeys_page')); UI.icon('Social_Club', 'disconnected_controller_icon');
   UI.separator();
-  UI.action('Save Config', () => toast('Config saved'));
-  UI.action('Load Config', () => toast('Config loaded'));
-  UI.action('Delete Config', () => toast('Config deleted'));
+  const copy = list => list.map(e => ({ ...makeEntry(e.path), slots: e.slots, buttons: [...e.buttons] }));
+  const copySets = sets => sets.map(s => ({ name: s.name, members: s.members.map(x => ({ e: makeEntry(x.e.path), value: x.value })) }));
+  UI.action('Save Config', () => {
+    S.keptShortcuts = [copy(S.favorites), copy(S.hotkeys)];
+    S.keptSets = copySets(S.sets);
+    S.keptMenuKeys = [...S.menuKeys.on];
+    S.unsaved = false;
+    toast('Saved config');
+  });
+  UI.action('Load Config', () => {      // never saved: the lists stay
+    if (S.keptShortcuts) {
+      [S.favorites, S.hotkeys] = S.keptShortcuts.map(copy);
+      S.sets = copySets(S.keptSets);
+      setMenuKeys(S.keptMenuKeys);
+      S.unsaved = false;
+    }
+    toast('Loaded config');
+  });
+  UI.action('Delete Config', () => {
+    if (S.keptShortcuts) S.unsaved = true;
+    S.keptShortcuts = null;
+    toast('Deleted config');
+  });
 });
 
 // ---- Player ------------------------------------------------------------------
@@ -80,6 +129,7 @@ override('honor_page', () => {
   const set = v => { S.honorNow = Math.max(-limit, Math.min(limit, v)); toast(`Honor set to ${S.honorNow}`); };
   UI.title('Honor');
   UI.int(`Honor (now ${S.honorNow})`, S, 'honorValue', -limit, limit, 5);
+  UI.name('Honor');
   UI.action('Apply Honor', () => set(S.honorValue));
   UI.action('Honor Max', () => set(limit));
   UI.action('Honor Min', () => set(-limit));
@@ -87,24 +137,384 @@ override('honor_page', () => {
   UI.toggle('Lock Honor', S, 'honorLock');
 });
 
-override('custom_outfit_page', () => {
-  UI.title('Custom Clothing');
-  D.outfits.forEach((c, i) => {
-    UI.opt(c.label, S.custom, i, c.names, { apply: true });
-    UI.setRemove(() => toast(`${c.label} removed`));
+// Left/Right puts a piece on right away; X undoes the row, Reset All everything (src/wardrobe.c).
+function wardrobe(kind, title, what) {
+  const rows = S.worn[kind], changed = rows.filter(r => r.option !== r.before).length;
+  UI.title(title);
+  if (UI.looseRows()) return;
+  if (V['features.c:s_naked']) UI.subtitle('Turn off Naked first');
+  else if (changed) UI.subtitle(`${changed} changed`);
+  D[kind].forEach((c, i) => {
+    const r = rows[i], names = ['Off', ...c.names], hidden = c.label === 'Satchels' && V['g_feat.no_satchel'];
+    UI.opt(c.label, r, 'option', names, { apply: () => { r.option = r.before; } });
+    UI.setRemove(() => { r.option = 0; });
+    UI.xText('undo');
+    UI.setDisabled(V['features.c:s_naked'] || hidden);
+    if (hidden) UI.info('Hide Satchel is on');
+    else if (!V['features.c:s_naked']) UI.info(r.option !== r.before ? `Before: ${names[r.before]}` : r.option ? 'You wear this' : 'You wear nothing here');
   });
-  UI.action('Apply All Clothing');
+  UI.separator();
+  UI.action('Reset All', () => { rows.forEach(r => { r.option = r.before; }); toast(`${what} reset`); }, changed > 0);
+  UI.info('Back to what you wore before the changes');
+  UI.action('Apply All', () => {
+    for (const r of [...S.worn.outfits, ...S.worn.beards]) r.before = r.option;
+    toast(`${what} applied`);
+  }, changed > 0);
+  UI.info('Keep everything as it is shown');
+}
+override('clothes_page', () => {
+  wardrobe('outfits', 'Custom Clothing', 'Clothing');
+  UI.separator();
+  savedOutfitRows();
+});
+override('beard_page', () => {
+  wardrobe('beards', 'Beard & Face Hair', 'Facial hair');
+  UI.action('Shave Clean', () => { S.worn.beards.forEach(r => { r.option = 0; }); toast('Shaved clean'); }, !V['features.c:s_naked']);
 });
 
-override('beard_page', () => {
-  UI.title('Beard & Face Hair');
-  D.beards.forEach((c, i) => {
-    UI.opt(c.label, S.beard, i, c.names, { apply: true });
-    UI.setRemove(() => toast(`${c.label} removed`));
-  });
-  UI.action('Apply all Facial Hair');
-  UI.action('Shave Clean');
+// ---- Favorites and Settings > Hotkeys (src/shortcuts.c) ----------------------
+// An entry is the way to a row ("Player > God Mode"). Its page is made in the background to show and press it.
+const entries = list => (list === 'favorite' ? S.favorites : S.hotkeys);
+const lastPart = path => path.split(' > ').at(-1).replace(/##\d+$/, '');
+const parentOf = path => path.split(' > ').slice(0, -1);
+const toldName = e => { const from = parentOf(e.path); return from.length ? `${e.name} (${from.at(-1)})` : e.name; };
+const complete = (buttons, slots) => buttons.slice(0, slots).every(Boolean);
+const isStick = b => /^[LR]S-/.test(b), onlySticks = (buttons, slots) => buttons.slice(0, slots).every(isStick);
+const clash = (a, b) => a === b || (isStick(a) && isStick(b) && a[0] === b[0]);   // the same button, or two ways of one stick
+const toldButtons = (buttons, slots) => buttons.slice(0, slots).map(b => KEY[b]).join(' + ');
+
+function pick(from, part) {
+  const nth = +(/##(\d+)$/.exec(part)?.[1] ?? 1), name = lastPart(part);
+  return UI.rowsOf(from).filter(x => !x.loose && UI.rowName(x) === name)[nth - 1];
+}
+function refresh(e) {      // the row as its page has it right now
+  const parts = e.path.split(' > '), part = parts.at(-1);
+  let from = e.from;
+  if (!from) {
+    from = P(window.COLT_ROOT);
+    for (const step of parts.slice(0, -1)) {
+      const row = pick(from, step);
+      if (row?.kind !== 'submenu') { e.row = null; return false; }
+      from = row.page;
+    }
+  }
+  const paged = (value, fn) => { const p = e.pager, was = p.obj[p.key]; p.obj[p.key] = value; const row = fn(); p.obj[p.key] = was; return row; };
+  let row = e.pager && paged(e.pager.value, () => pick(from, part));
+  if (!e.from) {           // long lists show one page at a time: look through all of them
+    const pager = UI.rowsOf(from).find(x => x.pager);
+    for (let v = pager?.lo; pager && v <= pager.hi && !row; v++) {
+      e.pager = { obj: pager.obj, key: pager.key, value: v };
+      row = paged(v, () => pick(from, part));
+    }
+    if (!row) e.pager = null;
+  }
+  row = row || (!e.pager && pick(from, part));
+  if (row) e.from = from;
+  e.row = row ? { ...row, label: row.name ? row.label : e.name, path: e.path, separator: false } : null;
+  return !!row;
+}
+const makeEntry = path => ({ path, name: lastPart(path), row: null, from: null, pager: null, slots: 2, buttons: [null, null, null, null] });
+// The same setting on several pages counts as one.
+const findEntry = (list, it, path) => entries(list).findIndex(e => e.path === path ||
+  (e.row && it.shared && e.row.shared && it.obj && it.obj === e.row.obj && it.key === e.row.key));
+
+UI.state.shortcuts = {
+  allowed(it, list) {
+    if (it.kind === 'hotkey') return false;
+    if (it.edit) return list === 'hotkey'; // a set
+    if (it.path) return true;              // a favorite
+    if (it.loose || it.remove || it.rename || it.kind === 'adjust' || (it.kind === 'action' && !it.fn)) return false;
+    if (it.pager) return false;
+    return list !== 'favorite' || it.page !== P('favorites_page');
+  },
+  go(it) {                                 // R3 on a favorite or hotkey
+    const e = [...S.favorites, ...S.hotkeys].find(x => x.path === it.path);
+    if (!e || !refresh(e)) { toast('Not available right now'); return; }
+    if (e.pager) e.pager.obj[e.pager.key] = e.pager.value;
+    const nth = +(/##(\d+)$/.exec(e.path)?.[1] ?? 1), rows = UI.rowsOf(e.from);
+    UI.goTo(e.from, e.path, rows.indexOf(rows.filter(x => !x.loose && UI.rowName(x) === e.name)[nth - 1]));
+  },
+  has: (list, it, path) => findEntry(list, it, path) >= 0,
+  ready(it, path) {
+    const e = path && S.hotkeys[findEntry('hotkey', it, path)];
+    return !!e && complete(e.buttons, e.slots);
+  },
+  press(list, it, path) {
+    const i = findEntry(list, it, path), all = entries(list);
+    if (i >= 0 && list === 'hotkey') { S.jump = i; UI.open(P('hotkeys_page')); return; }
+    if (i >= 0) { toast(`${toldName(all[i])} is no favorite any more`); all.splice(i, 1); S.unsaved = true; return; }
+    if (all.length === 64) { toast(`${list === 'favorite' ? 'Favorites' : 'Hotkeys'} are full, remove one first`); return; }
+    const e = makeEntry(path);
+    if (!refresh(e)) { toast('Not possible with this one'); return; }
+    all.push(e);
+    S.unsaved = true;
+    toast(list === 'favorite' ? `${toldName(e)} added to Favorites` : `${toldName(e)}: set its buttons in Settings > Hotkeys`);
+  },
+};
+
+function originText(e) {
+  const from = parentOf(e.path).join(' > ') || 'Main Menu';
+  if (!e.row) return `From: ${from}  |  not available right now`;
+  const others = (e.row.shared || '').split(', ').filter(t => t && t !== e.row.pageTitle);
+  return `From: ${from}${others.length ? ` (shared with ${others.join(', ')})` : ''}`;
+}
+
+const UNSAVED = 'Not saved yet: Settings > Save Config';
+// ---- sets: several favorites in one row ----
+const isSwitch = row => row.kind === 'toggle' || row.kind === 'toggleOpt';
+const isOption = row => row.kind === 'int' || row.kind === 'opt';
+const isOn = row => (row.kind === 'toggle' ? row.get() : !!row.obj[row.key]);
+const inRange = (row, v) => (row.kind === 'int' ? Math.max(row.lo, Math.min(row.hi, v)) : Math.max(0, Math.min(row.opts.length - 1, v)));
+const canBeMember = e => e.row && e.row.kind !== 'submenu';
+const switchesOf = set => set.members.filter(m => m.e.row && isSwitch(m.e.row));
+
+function pressSet(set) {
+  set.members.forEach(m => refresh(m.e));
+  const switches = switchesOf(set), off = switches.length > 0 && switches.every(m => isOn(m.e.row));
+  let missing = 0;
+  const actions = set.members.filter(m => m.e.row?.kind === 'action');   // they come last, with the options already chosen
+  for (const m of [...set.members.filter(x => !actions.includes(x)), ...actions]) {
+    if (off && !(m.e.row && isSwitch(m.e.row))) continue;
+    if (!refresh(m.e) || m.e.row.disabled) { missing++; continue; }
+    const row = m.e.row;
+    if (isSwitch(row) && isOn(row) === !off) continue;
+    if (isOption(row)) row.obj[row.key] = inRange(row, m.value);
+    if (!isOption(row) || row.apply) UI.pressRow(row);
+  }
+  const name = set.name + (missing ? ` (${missing} not available)` : '');
+  if (missing === set.members.length) toast(set.members.length ? `${set.name}: not available right now` : `${set.name} is empty, ${KEY.Square} puts something in`);
+  else if (switches.length) UI.notifySwitch(name, !off);
+  else toast(`${name}: done`);
+}
+
+// No name twice, and nothing in it that has a meaning in a path.
+function setName(typed, self) {
+  const base = typed.trim().slice(0, 31).replace(/[>#]/g, '-');
+  let name = base;
+  for (let n = 2; S.sets.some(s => s !== self && s.name === name); n++) name = `${base} ${n}`;
+  return name;
+}
+
+function memberRows(set) {
+  const changed = () => { if (set !== S.draft) S.unsaved = true; };
+  const row = (e, m) => {
+    refresh(e);
+    const out = () => { set.members.splice(set.members.indexOf(m), 1); changed(); };
+    if (m && e.row && isOption(e.row))
+      UI.chosen(toldName(e), e.row.kind === 'int' ? m.value : e.row.opts[m.value] ?? '', out,
+        by => { m.value = inRange(e.row, m.value + by * (e.row.kind === 'int' ? e.row.step : 1)); changed(); });
+    else UI.check(toldName(e), !!m, m ? out : () => {
+      if (set.members.length === 20) { toast('A set can have 20 rows'); return; }
+      set.members.push({ e: { ...e }, value: isOption(e.row) ? e.row.obj[e.row.key] : 0 });
+      changed();
+    });
+    UI.xText(m ? 'take out' : 'add');
+    UI.info(originText(e));
+  };
+  if (set.fresh) UI.state.cursor = 0;
+  set.fresh = false;
+  for (const e of S.favorites) {
+    refresh(e);
+    const m = set.members.find(x => x.e.path === e.path);
+    if (m || canBeMember(e)) row(e, m);
+  }
+  for (const m of [...set.members]) if (!S.favorites.some(e => e.path === m.e.path)) row(m.e, m);
+  UI.separator();
+}
+
+override('create_page', () => {
+  UI.title('Create Set');
+  UI.subtitle('What one press should do together');
+  memberRows(S.draft);
+  UI.action('Save Set', () => {
+    let n = S.sets.length + 1;
+    while (S.sets.some(s => s.name === `Set ${n}`)) n++;
+    const typed = window.prompt('Name of the set', `Set ${n}`);
+    if (typed === null) { toast('Set not saved'); return; }
+    if (!typed.trim()) { toast('Not saved: a set needs a name'); return; }
+    const name = setName(typed);
+    S.openAt = S.sets.push({ name, members: S.draft.members }) - 1;
+    S.draft = { members: [], fresh: true };
+    S.unsaved = true;
+    UI.back();
+    toast(`${name} is ready, ${KEY.Triangle} gives it a hotkey`);
+  }, S.draft.members.length > 0);
+  UI.xText('name it');
+  UI.info(S.draft.members.length ? 'Asks for its name, then it is on the Favorites page' : 'Choose at least one row first');
 });
+
+override('edit_page', () => {
+  const set = S.editing, hotkey = () => S.hotkeys.find(e => e.path === `Favorites > ${set.name}`);
+  if (!S.sets.includes(set)) { UI.back(); return; }
+  UI.title(set.name);
+  if (S.unsaved) UI.subtitle(UNSAVED);
+  memberRows(set);
+  UI.action('Rename', () => {
+    const typed = window.prompt('Name of the set', set.name);
+    if (typed === null) { toast('Name unchanged'); return; }
+    if (!typed.trim()) { toast('Name unchanged: it cannot be empty'); return; }
+    const e = hotkey();
+    set.name = setName(typed, set);
+    if (e) Object.assign(e, { path: `Favorites > ${set.name}`, name: set.name, row: null, from: null });
+    S.unsaved = true;
+    toast(`Renamed to ${set.name}`);
+  });
+  UI.action('Delete Set', () => {
+    const c = S.confirm, e = hotkey();
+    if (c?.e !== set || performance.now() - c.at > 2500) {
+      S.confirm = { e: set, at: performance.now() };
+      toast(`Press ${KEY.Cross} again to delete ${set.name}`);
+      return;
+    }
+    S.confirm = null;
+    S.sets.splice(S.sets.indexOf(set), 1);
+    if (e) S.hotkeys.splice(S.hotkeys.indexOf(e), 1);
+    S.unsaved = true;
+    UI.back();
+    toast(`${set.name} deleted`);
+  });
+  if (hotkey()) UI.info('Its hotkey goes with it');
+});
+
+override('favorites_page', () => {
+  UI.title('Favorites');
+  for (const set of S.sets) {
+    if (!UI.state.background) set.members.forEach(m => refresh(m.e));
+    const switches = switchesOf(set), on = switches.filter(m => isOn(m.e.row)).length, all = on === switches.length;
+    if (switches.length) UI.check(set.name, all, () => pressSet(set)); else UI.action(set.name, () => pressSet(set));
+    UI.setEdit(() => { S.editing = set; set.fresh = true; UI.open(P('edit_page')); });
+    UI.xText(!switches.length ? 'run' : all ? 'all off' : 'all on');
+    UI.info(!set.members.length ? 'Nothing in it' : (switches.length ? `${on} of ${switches.length} on:  ` : '') + set.members.map(m => toldName(m.e)).join(', '));
+  }
+  if (UI.looseRows()) return;
+  if (S.sets.length) UI.separator();
+  if (S.unsaved) UI.subtitle(UNSAVED);
+  if (S.openAt >= 0) UI.state.cursor = S.openAt;
+  S.openAt = -1;
+  if (!S.favorites.length) {
+    UI.text(S.sets.length ? 'No favorites' : 'Nothing here yet');
+    UI.info(`Press ${KEY.Square} on any row of the menu to add it`);
+    return;
+  }
+  for (const e of S.favorites) {
+    refresh(e);
+    UI.addRow(e.row || { kind: 'action', label: e.name, path: e.path, fn: null, disabled: true });
+    UI.info(originText(e));
+  }
+  UI.separator();
+  const usable = S.favorites.some(canBeMember), full = S.sets.length === 20;
+  UI.submenu('Create Set', P('create_page'));
+  UI.setDisabled(!usable || full);
+  UI.info(full ? '20 sets are there, delete one first' : usable ? 'Several favorites with one press, like God Mode for you and the horse'
+    : 'Needs a favorite that is a switch, an option or an action');
+});
+
+// Tells what these buttons would get in the way of.
+function inTheWay(entry, buttons, slots) {
+  if (!complete(buttons, slots)) return false;
+  const mine = buttons.slice(0, slots), inside = (a, b) => a.every(x => b.includes(x));
+  const menu = S.menuKeys.on;
+  if (!entry.menu && (inside(menu, mine) || inside(mine, menu))) { toast(`${toldButtons(menu, 4)} opens the menu, take other buttons`); return true; }
+  for (const e of S.hotkeys) {
+    const other = e.buttons.slice(0, e.slots);
+    if (e === entry || !complete(e.buttons, e.slots) || (!inside(mine, other) && !inside(other, mine))) continue;
+    toast(`${mine.length === other.length ? 'Already used' : 'In the way of'}: ${toldName(e)} ${toldButtons(e.buttons, e.slots)}`);
+    return true;
+  }
+  return false;
+}
+
+// Open Menu only takes over new buttons once all of them are set.
+function takeMenuKeys() {
+  const m = S.menuKeys;
+  if (complete(m.buttons, m.slots)) m.on = m.buttons.slice(0, m.slots);
+}
+const menuIsDefault = () => S.menuKeys.slots === 2 && S.menuKeys.buttons[0] === 'R3' && S.menuKeys.buttons[1] === 'Right';
+function setMenuKeys(buttons) {
+  Object.assign(S.menuKeys, { slots: buttons.length, buttons: [...buttons, null, null].slice(0, 4) });
+  takeMenuKeys();
+}
+
+// X: only the missing buttons are asked for; a full hotkey starts over. 5 seconds without one keep the old.
+function record(e) {
+  const buttons = complete(e.buttons, e.slots) ? [null, null, null, null] : [...e.buttons];
+  const stop = () => { S.recording = null; UI.state.capture = null; UI.state.wait = true; };
+  S.recording = { e, buttons, until: performance.now() + 5000, stop };
+  UI.state.capture = id => {
+    const taken = buttons.slice(0, e.slots).findIndex(b => clash(b, id)), at = taken < 0 ? buttons.indexOf(null) : taken;
+    buttons[at] = id;
+    S.recording.until = performance.now() + 5000;
+    if (onlySticks(buttons, e.slots)) { buttons[at] = null; toast('One of them has to be a button'); return; }
+    if (!complete(buttons, e.slots)) return;
+    stop();
+    if (inTheWay(e, buttons, e.slots)) return;
+    S.unsaved = true;
+    e.buttons = buttons.map((b, i) => (i >= e.slots && buttons.slice(0, e.slots).some(b => clash(b, e.buttons[i])) ? null : i < e.slots ? b : e.buttons[i]));
+    if (e.menu) takeMenuKeys();
+    toast(`${toldName(e)}: ${toldButtons(e.buttons, e.slots)}`);
+  };
+}
+
+override('hotkeys_page', () => {
+  UI.title('Hotkeys');
+  if (UI.state.background) return;
+  UI.subtitle(S.unsaved ? UNSAVED : 'Press them together while the menu is closed');
+  if (S.jump >= 0) UI.state.cursor = S.jump + 1;     // below Open Menu
+  S.jump = -1;
+  if (S.recording && performance.now() >= S.recording.until) { S.recording.stop(); toast('Nothing changed'); }
+  hotkeyRow(S.menuKeys);
+  UI.info(complete(S.menuKeys.buttons, S.menuKeys.slots) ? 'Opens the menu and closes it again' : `${toldButtons(S.menuKeys.on, 4)} opens it until all are set`);
+  UI.separator();
+  if (!S.hotkeys.length) {
+    UI.text('No other hotkeys yet');
+    UI.info(`Press ${KEY.Triangle} on any row of the menu to add one`);
+    return;
+  }
+  for (const e of S.hotkeys) {
+    refresh(e);
+    hotkeyRow(e);
+    UI.info(originText(e));
+  }
+});
+
+function hotkeyRow(e) {
+  const rec = S.recording?.e === e ? S.recording : null, buttons = rec ? rec.buttons : e.buttons;
+  const next = rec ? buttons.indexOf(null) : -1;
+  const more = !e.menu ? `    ${KEY.Square} remove    ${KEY.R3} show in menu` : menuIsDefault() ? '' : `    ${KEY.Square} reset`;
+  UI.addRow({
+    kind: 'hotkey', label: e.name, path: e.menu ? null : e.path, icon: e.row?.icon, slots: e.slots, buttons, nextButton: next,
+    fn: () => record(e),
+    change: by => {        // 2, 3 or 4 buttons; the ones that are set stay
+      const slots = e.slots + by;
+      if (slots < 2 || slots > 4 || inTheWay(e, e.buttons, slots)) return;
+      if (onlySticks(e.buttons, slots)) { toast('One of them has to be a button'); return; }
+      e.slots = slots;
+      S.unsaved = true;
+      if (e.menu) takeMenuKeys();
+    },
+    remove: () => {
+      if (e.menu) {
+        if (menuIsDefault() || inTheWay(e, ['R3', 'Right'], 2)) return;
+        setMenuKeys(['R3', 'Right']);
+        S.unsaved = true;
+        toast(`Open Menu: ${KEY.R3} + ${KEY.Right} again`);
+        return;
+      }
+      const c = S.confirm;
+      if (e.buttons[0] && (c?.e !== e || performance.now() - c.at > 2500)) {
+        S.confirm = { e, at: performance.now() };
+        toast(`${KEY.Square} again removes the hotkey of ${toldName(e)}`);
+        return;
+      }
+      S.confirm = null;
+      S.hotkeys.splice(S.hotkeys.indexOf(e), 1);
+      S.unsaved = true;
+      toast(`${toldName(e)} has no hotkey any more`);
+    },
+    hint: rec ? `Press button ${next + 1} of ${e.slots} or push a stick` : `${KEY.UpDown} navigate    ${KEY.LeftRight} 2, 3 or 4 buttons`,
+    keys: rec ? 'Wait 5 seconds to leave it as it was' : `${KEY.Cross} set the buttons    ${KEY.Circle} back${more}`,
+  });
+}
 
 // ---- Inventory ---------------------------------------------------------------
 function addOwned(name, count) {
@@ -119,8 +529,7 @@ override('manage_inventory', () => {
   if (S.ownedPage < 1 || S.ownedPage > pages) S.ownedPage = 1;
   if (pages > 1) {
     UI.subtitle(`${S.owned.length} items | page ${S.ownedPage} of ${pages}`);
-    UI.int('Page', S, 'ownedPage', 1, pages, 1);
-    UI.separator();
+    UI.pages(S, 'ownedPage', pages);
   } else UI.subtitle(`${S.owned.length} items`);
   const first = (S.ownedPage - 1) * rows;
   S.owned.slice(first, first + rows).forEach(o => {
@@ -139,8 +548,7 @@ function inventoryCategory(cat) {
   if (S.invPage[cat] < 1 || S.invPage[cat] > pages) S.invPage[cat] = 1;
   if (pages > 1) {
     UI.subtitle(`Adds ${amount} | page ${S.invPage[cat]} of ${pages}`);
-    UI.int('Page', S.invPage, cat, 1, pages, 1);
-    UI.separator();
+    UI.pages(S.invPage, cat, pages);
   } else UI.subtitle(`Adds ${amount} per press`);
   const first = (S.invPage[cat] - 1) * rows;
   c.items.slice(first, first + rows).forEach((item, k) => {
@@ -233,14 +641,12 @@ function spawnedList(kind, title, submenu, page) {
     }, picked.length > 0);
     UI.action('Delete All Listed', () => { S.spawned[kind] = []; toast('Spawned entities deleted'); }, list.length > 0);
     UI.separator();
+    if (UI.looseRows()) return;
     if (!list.length) { UI.action('Nothing spawned', null, false); return; }
     const order = (a, b) => (S.spawnedSort[kind] && a.dist - b.dist) || b.id - a.id;   // else newest first
     const rows = D.spawnedPageRows, pages = Math.ceil(list.length / rows);
     S.spawnedPage[kind] = Math.min(Math.max(S.spawnedPage[kind], 1), pages);
-    if (pages > 1) {
-      UI.int('Page', S.spawnedPage, kind, 1, pages, 1);
-      UI.separator();
-    }
+    UI.pages(S.spawnedPage, kind, pages);
     const shown = [...list].sort(order).slice((S.spawnedPage[kind] - 1) * rows, S.spawnedPage[kind] * rows);
     arrows(kind, false, shown[UI.cursorRow()]);
     for (const x of shown) {
@@ -335,42 +741,97 @@ override('edit_objects', () => {
   });
 });
 
-// ---- Teleport > Saved Positions (the list lives in SavedPositions.txt in game) ----
+// ---- Teleport > Saved Positions and Outfits > Load Outfit (files of their own in the game) ----
+const SAVED_PER_PAGE = 50;
+const askName = text => (window.prompt('Name', text) ?? '').trim().slice(0, 31);   // in game: the system keyboard
+function savedList(list, pageKey, use, rename, row = () => {}) {
+  const pages = Math.ceil(list.length / SAVED_PER_PAGE);
+  S[pageKey] = Math.max(1, Math.min(S[pageKey], pages));
+  UI.pages(S, pageKey, pages);
+  return () => {
+    for (const p of list.slice((S[pageKey] - 1) * SAVED_PER_PAGE, S[pageKey] * SAVED_PER_PAGE)) {
+      UI.action(p.name, () => use(p));
+      UI.setRemove(() => {
+        const c = S.savedConfirm;
+        if (!c || c.entry !== p || performance.now() - c.at > 2500) {
+          S.savedConfirm = { entry: p, at: performance.now() };
+          toast(`Press ${KEY.Square} again to delete ${p.name}`);
+          return;
+        }
+        S.savedConfirm = null;
+        list.splice(list.indexOf(p), 1);
+        toast(`Deleted ${p.name}`);
+      });
+      UI.setRename(() => {
+        const name = askName(p.name);
+        if (!name) { toast('Rename cancelled'); return; }
+        p.name = rename(name, p);
+        toast(`Renamed to ${p.name}`);
+      });
+      row(p);
+    }
+  };
+}
+const nextName = (list, word) => { let n = list.length + 1; while (list.some(p => p.name === `${word} ${n}`)) n++; return `${word} ${n}`; };
+
 override('saved_positions_page', () => {
-  const PER_PAGE = 50, list = S.saved;
   UI.title('Saved Positions');
   UI.action('Save Current Position', () => {
-    let n = list.length + 1;
-    while (list.some(p => p.name === `Position ${n}`)) n++;
-    list.push({ name: `Position ${n}` });
-    S.savedPage = Math.floor((list.length - 1) / PER_PAGE);
-    toast(`Saved as Position ${n}`);
+    const name = nextName(S.saved, 'Position');
+    S.saved.push({ name });
+    S.savedPage = Math.ceil(S.saved.length / SAVED_PER_PAGE);
+    toast(`Saved as ${name}`);
   });
-  const pages = Math.ceil(list.length / PER_PAGE);
-  S.savedPage = Math.max(0, Math.min(S.savedPage, pages - 1));
-  if (pages > 1) UI.opt('Page', S, 'savedPage', Array.from({ length: pages }, (_, i) => `${i + 1}/${pages}`));
+  const rows = savedList(S.saved, 'savedPage', () => toast('Loading teleport destination...'), name => name);
   UI.separator();
-  if (!list.length) { UI.text('No saved positions yet'); return; }
-  for (const p of list.slice(S.savedPage * PER_PAGE, (S.savedPage + 1) * PER_PAGE)) {
-    UI.action(p.name, () => toast('Loading teleport destination...'));
-    UI.setRemove(() => {
-      const c = S.savedConfirm;
-      if (!c || c.entry !== p || performance.now() - c.at > 2500) {
-        S.savedConfirm = { entry: p, at: performance.now() };
-        toast(`Press Square again to delete ${p.name}`);
-        return;
-      }
-      S.savedConfirm = null;
-      list.splice(list.indexOf(p), 1);
-      toast(`Deleted ${p.name}`);
-    });
-    UI.setRename(() => {        // in game: the system keyboard
-      const name = (window.prompt('New name', p.name) ?? '').trim().slice(0, 31);
-      if (!name) { toast('Rename cancelled'); return; }
-      p.name = name;
-      toast(`Renamed to ${name}`);
-    });
+  if (!S.saved.length) { UI.text('No saved positions yet'); return; }
+  rows();
+});
+
+const WORN = ['outfits', 'beards'];
+function outfitName(name, self) {        // a name that is in use gets a number
+  let free = name;
+  for (let n = 2; S.outfits.some(o => o !== self && o.name === free); n++) free = `${name} ${n}`;
+  return free;
+}
+ACTIONS.save_outfit = () => {
+  if (S.outfits.length === 200) { toast('200 outfits are saved, delete one first'); return; }
+  const name = askName(nextName(S.outfits, 'Outfit'));
+  if (!name) { toast('Outfit not saved'); return; }
+  S.outfits.push({ name: outfitName(name), worn: WORN.map(k => S.worn[k].map(r => r.option)) });
+  S.outfitPage = Math.ceil(S.outfits.length / SAVED_PER_PAGE);
+  toast(`Saved as ${S.outfits.at(-1).name}`);
+};
+function savedOutfitRows() {
+  UI.action('Save Current Outfit', ACTIONS.save_outfit);
+  UI.info('With hair and beard, under a name of your choice');
+  UI.submenu('Load Outfit', P('load_page'));
+  UI.info('Wear, rename or delete your saved outfits');
+}
+override('load_page', () => {
+  UI.title('Load Outfit');
+  if (!S.outfits.length) {
+    UI.text('No saved outfits yet');
+    UI.info('Save Current Outfit is on the page before this one');
+    return;
   }
+  savedList(S.outfits, 'outfitPage', o => {
+    WORN.forEach((k, i) => S.worn[k].forEach((r, n) => { r.option = r.before = o.worn[i][n]; }));
+    toast(`You wear ${o.name}`);
+  }, outfitName, o => {
+    const pieces = o.worn.flat().filter(Boolean).length;
+    UI.xText('wear');
+    UI.info(`${pieces} piece${pieces === 1 ? '' : 's'}`);
+  })();
+});
+override('outfit_page', () => {
+  UI.title('Outfits');
+  UI.action('The Wittemore (High Honor)');
+  UI.action('The Wittemore (Low Honor)');
+  UI.submenu('Custom Clothing', P('clothes_page')); UI.icon('inventory_items', 'clothing_generic_outfit');
+  UI.submenu('Beard & Face Hair', P('beard_page')); UI.icon('shaving_menu', 'preset_23');
+  UI.separator();
+  savedOutfitRows();
 });
 
 function pedActions() {
@@ -384,12 +845,34 @@ override('spawned_animations', () => {
   animRows(false);
 });
 
+// Below Model in the horses and animals. For two models it goes to the other one in the list.
+function genderRow(i) {
+  const { genders, labels } = D.pedGroups[i], at = S.pedModel[i], names = ['Male', 'Female'], pages = 'Peds, Horses, Animals';
+  if (!genders) return;
+  if (Array.isArray(genders[at])) {
+    if (S.genderOf === labels[at] && S.shownGender !== genders[at][0]) S.pedModel[i] = genders[at][1];   // changed on the row
+    const now = S.pedModel[i], [gender, other] = genders[now];
+    S.shownGender = gender;
+    S.genderOf = labels[now];
+    UI.opt('Gender', S, 'shownGender', names); UI.shared(pages);
+    UI.info(`The ${gender ? 'male' : 'female'} one is ${labels[other]} in the list`);
+  } else if (genders[at]) {
+    UI.opt('Gender', S, 'gender', names); UI.shared(pages);
+    UI.info('For all animals that come as both');
+  } else {
+    UI.text('Gender:  [ - ]'); UI.name('Gender');
+    UI.setDisabled(true);
+    UI.info('The game has only one look for this one');
+  }
+}
+
 override('ped_menu', () => {
   const group = D.pedGroups[S.pedGroup];
   UI.title('Peds');
   arrows('ped');
   UI.opt('Group', S, 'pedGroup', D.pedGroups.map(g => g.name), { counter: true });
   UI.opt('Model', S.pedModel, S.pedGroup, group.labels, { counter: true });
+  genderRow(S.pedGroup);
   UI.toggle('Spawn As Enemy', V, 'spawner.c:s_enemy');
   UI.toggle('Freeze In Place', V, 'spawner.c:s_freeze');
   UI.action('Spawn', () => spawn('ped', group.labels[S.pedModel[S.pedGroup]]));
@@ -412,8 +895,7 @@ function objectCategory(cat) {
     if (S.objectPage[cat] < 1 || S.objectPage[cat] > pages) S.objectPage[cat] = 1;
     if (pages > 1) {
       UI.subtitle(`${c.labels.length} objects | page ${S.objectPage[cat]} of ${pages}`);
-      UI.int('Page', S.objectPage, cat, 1, pages, 1);
-      UI.separator();
+      UI.pages(S.objectPage, cat, pages);
     } else UI.subtitle(`${c.labels.length} objects`);
     const first = (S.objectPage[cat] - 1) * rows;
     for (const l of c.labels.slice(first, first + rows)) {
@@ -559,14 +1041,16 @@ wrap('model_group', i => {
   const grp = D.pedGroups[i];
   UI.title(grp.name);
   UI.opt('Model', S.pedModel, i, grp.labels, { counter: true });
+  genderRow(i);
   UI.action('Change Model', () => toast(`Model: ${grp.labels[S.pedModel[i]]}`));
 });
 
 // ---- Animations --------------------------------------------------------------
 function animRows(player) {
   UI.action('Stop All Animations');
-  UI.toggle('Loop Animations', V, 'anim.c:s_loop');
-  UI.toggle('Play Sounds', V, 'anim.c:s_sound');
+  const pages = 'Animations, Spawned Ped Animations, Inspector Animations';
+  UI.toggle('Loop Animations', V, 'anim.c:s_loop'); UI.shared(pages);
+  UI.toggle('Play Sounds', V, 'anim.c:s_sound'); UI.shared(pages);
   if (player) UI.opt('Walk Style', V, 'anim.c:s_walk', D.walkStyles, { apply: () => toast(V['tuberculosis.c:s_on'] ? 'Walk style stays Weak in Tuberculosis Mode' : `Walk style: ${D.walkStyles[V['anim.c:s_walk']]}`) });
   UI.separator();
   if (player) { UI.submenu('Smoking', P('smoke_menu')); UI.icon('inventory_items', 'consumable_cigar'); }
@@ -593,8 +1077,7 @@ function speechCategory(cat) {
     if (S.speechPage[cat] < 1 || S.speechPage[cat] > pages) S.speechPage[cat] = 1;
     if (pages > 1) {
       UI.subtitle(`${c.lines.length} lines | page ${S.speechPage[cat]} of ${pages}`);
-      UI.int('Page', S.speechPage, cat, 1, pages, 1);
-      UI.separator();
+      UI.pages(S.speechPage, cat, pages);
     } else UI.subtitle(`${c.lines.length} lines`);
     const first = (S.speechPage[cat] - 1) * rows;
     for (const l of c.lines.slice(first, first + rows)) UI.action(l, () => { S.lastSpeech = l; });
@@ -609,6 +1092,102 @@ override('speech_menu', () => {
   UI.opt('Style', V, 'speech.c:s_style', D.speechStyles);
   UI.separator();
   D.speech.forEach((c, i) => UI.submenu(c.name, speechCategory(i)));
+});
+
+// ---- Camera ------------------------------------------------------------------
+const CAM = key => V[CAMERA + key];
+const setCam = (key, v) => { V[CAMERA + key] = v; };
+override('camera_free_page', () => {
+  const c = S.camera, on = !!CAM('s_free');
+  if (on && c.view >= 0) c.view = -1;   // one or the other
+  UI.title('Free Cam');
+  UI.toggleOpt('Free Cam', V, 'camera.c:s_free', V, 'camera.c:s_free_speed', D.cameraSpeeds);
+  UI.info('Flies like No-Clip, you stay where you are. The sticks also work in here');
+  UI.separator();
+  const go = leave => () => { c.before = true; if (leave) setCam('s_free', 0); toast('Teleport complete'); };
+  UI.action('Teleport Me Here', go(false), on);
+  UI.info(`To the ground below the camera, which stays (${KEY.Triangle})`);
+  UI.action('Teleport Me Here And Leave', go(true), on);
+  UI.action('Back To Where I Was', () => toast('Teleport complete'), c.before);
+  UI.info('Undoes the last teleport from here');
+  UI.action('Bring The Camera To Me', null, on);
+  UI.separator();
+  UI.toggle('Camera Stays, I Walk', V, 'camera.c:s_walk');
+  UI.shared('Free Cam, Camera Flight, Watch Someone');
+  UI.info(`Play on in front of your own camera (${KEY.Right})`);
+  UI.toggle('Hide HUD And Map', V, 'camera.c:s_free_no_hud');
+  UI.info(`Only in the Free Cam, while the menu is closed (${KEY.Down})`);
+  UI.toggle('Always Look At Me', V, 'camera.c:s_look_me');
+  UI.toggle('Move Along With Me', V, 'camera.c:s_with_me');
+  UI.info('Together with Camera Stays: your own angle for playing');
+  UI.separator();
+  UI.opt('Smooth Flying', V, 'camera.c:s_smooth', D.cameraSmooth);
+  UI.int('Look Speed', V, 'camera.c:s_look_speed', 1, 10, 1);
+  UI.toggle('Invert Up / Down', V, 'camera.c:s_invert');
+  UI.toggle('Show The Buttons', V, 'camera.c:s_buttons');
+});
+
+override('camera_views_page', () => {
+  const c = S.camera, own = c.numbers[c.view];
+  if (CAM('s_free')) c.view = -1;
+  UI.title('Views');
+  D.cameraViews.forEach((v, i) => {
+    UI.check(v.name, c.view === i, () => {
+      c.view = c.view === i ? -1 : i;
+      setCam('s_free', 0);
+      if (c.view === i) toast(v.name);
+    });
+    UI.info(v.info);
+  });
+  if (c.view < 0) return;
+  const name = D.cameraViews[c.view].name, has = (...names) => names.includes(name);
+  if (!has('Through The Eyes', 'TV Broadcast')) UI.separator();
+  const change = (key, low, high) => d => { own[key] = Math.min(high, Math.max(low, +(own[key] + d).toFixed(1))); return false; };
+  if (has('Orbit', 'Top Down', 'Side View', 'Face To Face', 'Boot Cam')) UI.adjust('Distance (m)', own.distance, 0.5, change('distance', 0.5, 150));
+  if (has('Orbit', 'Side View', 'Face To Face', 'Boot Cam')) UI.adjust('Height (m)', own.height, 0.1, change('height', -1, 50));
+  if (has('Orbit')) UI.int('Speed (degrees / s)', V, 'camera.c:s_orbit_speed', -180, 180, 5);
+  if (has('Top Down', 'Side View', 'Vertigo')) UI.int('Direction (degrees)', V, 'camera.c:s_view_yaw', 0, 345, 15);
+});
+
+override('camera_flight_page', () => {
+  const c = S.camera;
+  UI.title('Camera Flight');
+  UI.action('Start The Flight', () => toast(c.points.length < 2 ? 'Add at least 2 points first' : 'Flight started'));
+  UI.name('Start / Stop The Flight');
+  UI.info('Flies smoothly through all points, with their angle and zoom');
+  UI.action('Add This Picture As A Point', () => {
+    if (c.points.length === 32) { toast('No more than 32 points'); return; }
+    c.points.push(4 + 9 * c.points.length);
+    toast(`Flight point ${c.points.length} added`);
+  });
+  UI.info(`What you see right now. In the Free Cam: ${KEY.Left}`);
+  UI.int('Seconds Per Point', V, 'camera.c:s_point_seconds', 1, 60, 1);
+  UI.opt('Repeat', V, 'camera.c:s_repeat', D.cameraRepeat);
+  UI.toggle('Always Look At Me', V, 'camera.c:s_flight_me');
+  UI.toggle('I Can Walk Meanwhile', V, 'camera.c:s_walk');
+  UI.shared('Free Cam, Camera Flight, Watch Someone');
+  UI.info('Stay near the flight then, the world is only loaded around you');
+  UI.action('Remove All Points', () => { c.points.length = 0; toast('All flight points removed'); }, c.points.length > 0);
+  UI.separator();
+  c.points.forEach((m, i) => {
+    UI.action(`Point ${i + 1} (${m} m away)`, () => { setCam('s_free', 1); toast('Free Cam'); });
+    UI.info('X: go there with the Free Cam');
+    UI.setRemove(() => { c.points.splice(i, 1); });
+  });
+});
+
+override('camera_watch_page', () => {
+  const c = S.camera, back = 'The camera is back with you';
+  UI.title('Watch Someone');
+  UI.subtitle(c.target ? 'Views and Free Cam are about them now' : 'The camera is with you');
+  UI.check('Me', !c.target, () => { c.target = 0; toast(back); });
+  UI.toggle('I Can Walk Meanwhile', V, 'camera.c:s_walk');
+  UI.shared('Free Cam, Camera Flight, Watch Someone');
+  UI.separator();
+  if (UI.looseRows()) return;
+  if (NEARBY[UI.cursorRow()]) UI.marks([0]);
+  for (const [m, name] of NEARBY)
+    UI.check(`(${m}m) ${name}`, c.target === m, () => { c.target = c.target === m ? 0 : m; toast(c.target ? 'The camera watches someone else now' : back); });
 });
 
 // ---- World -------------------------------------------------------------------
@@ -668,6 +1247,7 @@ override('inspector_menu', () => {
   UI.submenu('Actions', P('actions_page'));
   UI.action('Deselect All', () => S.selected.clear(), S.selected.size > 0);
   UI.separator();
+  if (UI.looseRows()) return;
   if (!rows.length) { UI.action('No peds in range', null, false); return; }
   const hover = rows[UI.cursorRow()], others = rows.some(r => r !== hover && (S.applyAll || S.selected.has(r[0])));
   UI.marks([...(hover ? [0] : []), ...(others ? [2] : [])]);

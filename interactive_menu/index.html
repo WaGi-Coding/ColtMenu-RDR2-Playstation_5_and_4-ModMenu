@@ -30,7 +30,8 @@
 
   #info { position: fixed; top: 7vh; left: 5vw; width: min(430px, 36vw); padding: 22px 26px;
     background: var(--panel); border: 1px solid rgba(214, 166, 87, 0.28); border-radius: 6px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); max-height: 80vh; overflow: auto; }
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); box-sizing: border-box;
+    max-height: calc(100vh - 7vh - 4vh - 262px); overflow: auto; scrollbar-width: thin; scrollbar-color: #7a5236 transparent; }
   body.menu-left #info { left: auto; right: 5vw; }
   h1 { margin: 0 0 4px; font: small-caps 700 30px Georgia, serif; letter-spacing: 0.5px; color: #fff1db; }
   .sub { margin: 0 0 16px; color: var(--dim); }
@@ -51,23 +52,51 @@
   #repo-mini { display: none; }
   body.narrow #repo-mini { display: flex; position: fixed; top: 10px; right: 10px; z-index: 3; margin: 0; }
 
-  /* On-screen controller */
-  #pad { position: fixed; left: 5vw; bottom: 6vh; display: flex; gap: 34px; align-items: center; user-select: none; }
+  /* On-screen controller (pad.js) */
+  #pad { --cell: 42px; --stick: 86px; position: fixed; left: 5vw; bottom: 4vh; display: grid; gap: 8px 12px; user-select: none;
+    -webkit-user-select: none; grid-template: "sl touch touch sr" "dp ls rs fc" "opt opt opt opt" / auto auto auto auto; }
   body.menu-left #pad { left: auto; right: 5vw; }
-  .cluster { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px; }
-  #pad button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(214, 166, 87, 0.45);
-    background: rgba(40, 24, 18, 0.85); color: var(--ink); font: 20px/1 "Segoe UI Symbol", Arial, sans-serif;
+  .sl { grid-area: sl; } .sr { grid-area: sr; } .dp { grid-area: dp; } .fc { grid-area: fc; } .ls { grid-area: ls; } .rs { grid-area: rs; }
+  .shoulder { display: grid; gap: 4px; }
+  .cluster { display: grid; grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); gap: 4px; }
+  #pad button { width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(214, 166, 87, 0.45);
+    background: rgba(40, 24, 18, 0.85); color: var(--ink); font: 19px/1 "Segoe UI Symbol", Arial, sans-serif;
     cursor: pointer; touch-action: none; padding: 0; }
   #pad button.dir { border-radius: 8px; }
-  #pad button:active, #pad button.on { background: rgba(111, 32, 27, 0.95); border-color: var(--gold); }
+  #pad button.small { font-size: 13px; }
+  #pad .shoulder button { height: 28px; border-radius: 8px; }
+  #pad button.touch { grid-area: touch; border-radius: 8px; font-size: 12px; color: var(--dim); }
+  #pad button.on { background: rgba(111, 32, 27, 0.95); border-color: var(--gold); }
+  #pad button.held { background: rgba(150, 44, 34, 0.95); border-color: #ffd678; box-shadow: 0 0 0 2px #ffd678; }
+  .stick { width: var(--stick); height: var(--stick); box-sizing: border-box; align-self: end; border-radius: 50%; position: relative;
+    border: 1px solid rgba(214, 166, 87, 0.45); background: radial-gradient(circle, #120b08 35%, rgba(40, 24, 18, 0.9) 75%);
+    cursor: grab; touch-action: none; }
+  .stick:active { cursor: grabbing; }
+  .stick i { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; box-sizing: border-box; border-radius: 50%;
+    border: 1px solid rgba(214, 166, 87, 0.6); background: radial-gradient(circle at 40% 35%, #6d4a37, #33201a 70%);
+    display: grid; place-items: center; font: 14px/1 "Segoe UI", Arial, sans-serif; color: var(--dim); pointer-events: none; }
+  .stick.on i { border-color: #ffd678; background: radial-gradient(circle at 40% 35%, #a5402f, #5b1b17 70%); color: var(--ink); }
+  .opt { grid-area: opt; display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--dim); white-space: nowrap; }
+  .opt label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .opt input { margin: 0; accent-color: #96301f; }
   .tri { color: #7fe0c0 !important; } .x { color: #8fb4ff !important; } .o { color: #ff8f8f !important; } .sq { color: #f0a0ff !important; }
 
-  #help { display: none; }
-  body.narrow #info { display: none; }
-  body.narrow #pad { left: 50%; right: auto; transform: translateX(-50%); bottom: 2vh; gap: 22px; }
-  body.narrow.show-info #info { display: block; left: 4vw; right: 4vw; width: auto; top: 4vh; z-index: 2; }
-  body.narrow #help { display: block; position: fixed; top: 10px; left: 10px; z-index: 3; width: 34px; height: 34px;
+  /* Narrow or low windows: the info opens with the ? button. */
+  #help { display: none; position: fixed; top: 10px; left: 10px; z-index: 3; width: 34px; height: 34px; padding: 0;
     border-radius: 50%; border: 1px solid rgba(214, 166, 87, 0.5); background: var(--panel); color: var(--ink); font-size: 18px; }
+  body.narrow #info, body.low #info { display: none; }
+  body.narrow #help, body.low #help { display: block; }
+  body.show-info.narrow #info, body.show-info.low #info { display: block; z-index: 2; max-height: 92vh; top: 4vh; background: #1c110d; }
+  body.show-info.narrow #info { left: 4vw; right: 4vw; width: auto; }
+  body.show-info.low #info { padding-top: 40px; }
+  body.narrow #pad { --cell: 40px; --stick: 62px; left: 50%; right: auto; transform: translateX(-50%); bottom: 8px; gap: 6px 10px;
+    grid-template: "sl touch sr" "dp ls fc" "dp rs fc" "opt opt opt" / auto auto auto; }
+  body.narrow .cluster { gap: 3px; }
+  body.narrow .shoulder { grid-template-columns: 1fr 1fr; }
+  body.narrow .shoulder button { grid-row: 1; }
+  body.narrow .sr [data-b="R2"] { order: 1; }   /* outside, like L2 */
+  body.narrow .stick { align-self: center; }
+  body.narrow .opt { font-size: 11px; }
 </style>
 </head>
 <body>
@@ -86,42 +115,47 @@
     <tr><td>Change value</td><td><kbd>←</kbd><kbd>→</kbd> · D-Pad</td></tr>
     <tr><td>Select (✕)</td><td><kbd>Enter</kbd><kbd>Space</kbd> · click</td></tr>
     <tr><td>Back (◯)</td><td><kbd>Esc</kbd><kbd>Backspace</kbd> · right click</td></tr>
-    <tr><td>Remove (□)</td><td><kbd>Q</kbd><kbd>Del</kbd></td></tr>
-    <tr><td>Rename (△)</td><td><kbd>R</kbd><kbd>F2</kbd></td></tr>
+    <tr><td>Favorite / remove (□)</td><td><kbd>Q</kbd><kbd>Del</kbd></td></tr>
+    <tr><td>Hotkey / rename (△)</td><td><kbd>R</kbd><kbd>F2</kbd></td></tr>
+    <tr><td>Page of a long list (L1 / R1)</td><td><kbd>PgUp</kbd><kbd>PgDn</kbd></td></tr>
+    <tr><td>Show a favorite in the menu (R3)</td><td><kbd>G</kbd></td></tr>
+    <tr><td>L2 / R2 / L3 / touchpad</td><td><kbd>Home</kbd><kbd>End</kbd><kbd>F</kbd><kbd>T</kbd></td></tr>
   </table>
   <p class="note">A PlayStation or Xbox controller works too: connect it and press a button.
-    Hold a direction to scroll fast through long lists.</p>
+    Hold a direction to scroll fast through long lists. On the controller below, a double click keeps a
+    button pressed until the next click.</p>
+  <p class="note">You can set up hotkeys here, with every button and with the sticks pushed in eight directions.
+    They only do something in the game, while the menu is closed.</p>
   <p class="note">Labels for items and clothing are the menu's fallback names; in game the menu shows the
     game's own names where it has them. Version <span id="ver"></span>.</p>
 </section>
 
 <div id="pad">
-  <div class="cluster">
+  <div class="shoulder sl"><button class="small" data-b="L2">L2</button><button class="small" data-b="L1" title="Page back">L1</button></div>
+  <button class="touch" data-b="Touchpad">Touchpad</button>
+  <div class="shoulder sr"><button class="small" data-b="R2">R2</button><button class="small" data-b="R1" title="Next page">R1</button></div>
+  <div class="cluster dp">
     <span></span><button class="dir" data-b="up">▲</button><span></span>
     <button class="dir" data-b="left">◀</button><span></span><button class="dir" data-b="right">▶</button>
-    <span></span><button class="dir" data-b="down">▼</button><span></span>
+    <span></span><button class="dir" data-b="down">▼</button><button class="small" data-b="L3" title="Press the left stick">L3</button>
   </div>
-  <div class="cluster">
-    <span></span><button class="tri" data-b="rename" title="Rename">△</button><span></span>
-    <button class="sq" data-b="remove" title="Remove">□</button><span></span><button class="o" data-b="cancel" title="Back">◯</button>
-    <span></span><button class="x" data-b="accept" title="Select">✕</button><span></span>
+  <div class="stick ls" data-stick="0" title="Left stick: drag it"><i>L</i></div>
+  <div class="stick rs" data-stick="1" title="Right stick: drag it"><i>R</i></div>
+  <div class="cluster fc">
+    <span></span><button class="tri" data-b="rename" title="Hotkey / rename">△</button><span></span>
+    <button class="sq" data-b="remove" title="Favorite / remove">□</button><span></span><button class="o" data-b="cancel" title="Back">◯</button>
+    <button class="small" data-b="R3" title="Show a favorite in the menu">R3</button><button class="x" data-b="accept" title="Select">✕</button><span></span>
   </div>
+  <div class="opt"><label title="A click on the middle of a stick puts it back"><input type="checkbox" id="stay"> Sticks stay where you leave them</label><span>Double click: hold a button</span></div>
 </div>
 
 <script src="data.js"></script>
 <script src="pages.js"></script>
 <script src="engine.js"></script>
 <script src="menu.js"></script>
+<script src="pad.js"></script>
 <script>
   document.getElementById('ver').textContent = COLT_DATA.version;
-  for (const b of document.querySelectorAll('#pad button')) {
-    const name = b.dataset.b;
-    const down = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); UI.press(name, true); };
-    const up = () => { b.classList.remove('on'); UI.press(name, false); };
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-  }
   document.getElementById('help').addEventListener('click', () => document.body.classList.toggle('show-info'));
   // The info panel and the pad sit on the side the menu is not on.
   (function side() { document.body.classList.toggle('menu-left', UI.state.position === 1); requestAnimationFrame(side); })();

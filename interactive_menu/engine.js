@@ -4,42 +4,85 @@
 'use strict';
 
 const D = window.COLT_DATA;
+// Buttons in texts are one character each and drawn as pictures, like the KEY_* of src/ui.h.
+const KEY = { L2: '\x01', R2: '\x02', L1: '\x03', R1: '\x04', Triangle: '\x05', Circle: '\x06', Cross: '\x07', Square: '\x08', L3: '\x0a',
+              R3: '\x0b', Up: '\x0d', Right: '\x0e', Down: '\x0f', Left: '\x10', Touchpad: '\x11', UpDown: '\x12', LeftRight: '\x13' };
+// A pushed stick counts as a button of a hotkey: the left one from \x80 on, the right one from \x88 on.
+const WAYS = ['Up', 'UpRight', 'Right', 'DownRight', 'Down', 'DownLeft', 'Left', 'UpLeft'];
+WAYS.forEach((way, i) => { KEY['LS-' + way] = String.fromCharCode(0x80 + i); KEY['RS-' + way] = String.fromCharCode(0x88 + i); });
 const UI = (() => {
   // ---- state -------------------------------------------------------------
   const st = {
     stack: [], saved: [], remembered: new Map(), cursor: 0,
+    paths: [''],          // the rows that lead to each page of the stack ("Spawner > Peds"), null = no row did
+    background: false,    // a page is made only for its rows (rowsOf): nothing else may happen
+    loose: false, shortcuts: null /* menu.js: Favorites and Hotkeys */, capture: null, wait: false,
     items: [], title: 'ColtMenu', subtitle: '', marks: [], iconLegend: null, anim: 0, hotY: -1, hotFirst: -1,
+    pager: null, listRows: new WeakMap() /* the row each page of a long list was left on */,
     first: 0, scrollPage: null, toast: null, open: null, back: false, position: 0 /* 0 right, 1 left */, toastPosition: 0,
   };
 
   // ---- item builders (mirror ui.h) ---------------------------------------
-  const push = it => { st.items.push(it); return it; };
+  const push = it => { it.pageTitle = st.title; if (st.loose) it.loose = true; st.items.push(it); return it; };
   const last = () => st.items[st.items.length - 1];
   const api = {
     title(s) { st.title = s; },
     subtitle(s) { st.subtitle = s || ''; },
     marks(list) { st.marks = list; },         // arrow colors the footer explains, indexes into D.marks
     cursorRow: () => st.cursor - st.items.length,   // from the next row on: 0 = that row
-    toggle(label, obj, key) { push({ kind: 'toggle', label, get: () => !!obj[key], flip: () => { obj[key] = obj[key] ? 0 : 1; return obj[key]; } }); },
+    toggle(label, obj, key) { push({ kind: 'toggle', label, obj, key, get: () => !!obj[key], flip: () => { obj[key] = obj[key] ? 0 : 1; return obj[key]; } }); },
     check(label, checked, fn) { push({ kind: 'toggle', label, get: () => checked, apply: fn }); },
     submenu(label, page) { push({ kind: 'submenu', label, page }); },
     action(label, fn, enabled = true) { push({ kind: 'action', label, fn: fn || (() => {}), disabled: !enabled }); },
     text(label) { push({ kind: 'action', label, fn: null }); },
     int(label, obj, key, lo, hi, step = 1) { push({ kind: 'int', label, obj, key, lo, hi, step }); },
+    // Right before the rows of a list with pages 1..count: a "Page" row. L1 / R1 turn the page as well.
+    pages(obj, key, count) {
+      if (count < 2) return;
+      push({ kind: 'int', label: 'Page', obj, key, lo: 1, hi: count, step: 1, pager: true, separator: true });
+      if (!st.background) st.pager = { obj, key, count, first: st.items.length };
+    },
     toggleOpt(label, obj, key, obj2, key2, opts) { push({ kind: 'toggleOpt', label, obj, key, obj2, key2, opts }); },
+    // An option of a set: X takes it out, left / right calls change(-1 or 1).
+    chosen(label, value, fn, change) { push({ kind: 'toggleOpt', label, value, apply: fn, change }); },
     opt(label, obj, key, opts, o = {}) { push({ kind: 'opt', label, obj, key, opts, counter: !!o.counter, apply: o.apply || null }); },
     adjust(label, value, step, fn, intDisplay = false, apply = null) { push({ kind: 'adjust', label, value, step, fn, intDisplay, apply }); },
     info(text) { const it = last(); if (it) it.info = text; },   // footer line while the row is selected
-    open(page) { st.open = page; }, back() { st.back = true; },  // both from the next frame on
+    open(page) { if (!st.background) st.open = page; }, back() { if (!st.background) st.back = true; },  // both from the next frame on
     separator() { const it = last(); if (it) it.separator = true; },
     icon(dict, tex) { const it = last(); if (it) it.icon = img(`textures/${dict}/${tex}.png`); },
     iconLegend(text) { const it = last(); if (it && it.icon) st.iconLegend = { icon: it.icon, text }; },   // footer
     setRemove(fn) { const it = last(); if (it) it.remove = fn; },
+    setEdit(fn) { const it = last(); if (it) it.edit = fn; },            // Square; the row can have a hotkey
     setRename(fn) { const it = last(); if (it) it.rename = fn; },
-    notify(msg, col = 'E8D9B8') { st.toast = { msg, col, until: performance.now() + 2500 }; },
+    xText(text) { const it = last(); if (it) it.xText = text; },         // footer: what X does instead of "apply"
+    setDisabled(off) { const it = last(); if (it) it.disabled = !!off; },
+    name(text) { const it = last(); if (it) it.name = text; },           // fixed name of a row whose label changes
+    shared(pages) { const it = last(); if (it) it.shared = pages; },     // titles of all pages with this setting
+    looseRows() { st.loose = true; return st.background; },              // from here on rows come and go
+    addRow(row) { st.items.push(row); },
+    rowsOf, rowPath, rowName,
+    notify(msg, col = 'E8D9B8') { if (!st.background) st.toast = { msg, col, until: performance.now() + 2500 }; },
     cursor: () => st.cursor,
+    pressRow, notifySwitch, goTo,
     setPosition(p) { st.position = p; }, setToastPosition(p) { st.toastPosition = p; },
   };
+
+  // ---- the way to a row, and rows of pages that are not open (Favorites, Hotkeys) ----
+  function rowName(it) { return it.name || it.label; }
+  function rowPath(it) {
+    if (it.path) return it.path;
+    const before = st.paths[st.paths.length - 1], at = st.items.indexOf(it);
+    if (before === null || at < 0) return null;
+    const nth = st.items.slice(0, at + 1).filter(x => rowName(x) === rowName(it)).length;
+    return (before ? before + ' > ' : '') + rowName(it) + (nth > 1 ? `##${nth}` : '');
+  }
+  function rowsOf(page) {
+    const { items, title, subtitle, marks, iconLegend, loose, cursor, background } = st;
+    Object.assign(st, { items: [], loose: false, cursor: -1, background: true });
+    try { page(); return st.items; }
+    finally { Object.assign(st, { items, title, subtitle, marks, iconLegend, loose, cursor, background }); }
+  }
 
   // Parameterised pages keep one function per key, so the cursor memory works per page.
   const memo = new Map();
@@ -60,6 +103,8 @@ const UI = (() => {
                    'star', 'star_outline', 'selection_arrow_right'])
     ART[n] = img(`textures/generic_textures/${n}.png`);
   ART.revolver = img('textures/multiwheel_weapons/weapon_revolver_cattleman.png');
+  ART.controller = img('textures/Social_Club/disconnected_controller_icon.png');
+  ART.favorite = img('textures/Social_Club/star_icon_on.png');
 
   // Game sprites are multiplied by an RGBA tint: cache one tinted copy per image and colour.
   const tinted = new Map();
@@ -89,11 +134,12 @@ const UI = (() => {
     // screen) is made to fit the width instead and the virtual screen is cropped around it.
     H = Math.min(vh, vw / (0.34 * 16 / 9)); W = H * 16 / 9;
     narrow = W > vw * 1.02;
-    if (narrow) { H = Math.min(H, vh - 175); W = H * 16 / 9; }   // keep the menu above the on-screen pad
+    if (narrow) { H = Math.min(H, vh - 210); W = H * 16 / 9; }   // keep the menu above the on-screen pad
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     document.body.classList.toggle('narrow', narrow);
+    document.body.classList.toggle('low', !narrow && vh < 660);
     layoutOffset();
   }
   function layoutOffset() {
@@ -124,6 +170,7 @@ const UI = (() => {
   // ui_draw_text: x is the left edge (or the centre), y the top of the text box.
   function text(s, x, y, size, title, hex, center, maxW) {
     const px = size * PT();
+    if (/[\x01-\x13\x80-\x8f]/.test(s)) { line(s, x, y, size, hex, center, maxW); return; }
     g.font = `${title && !titleFont ? 'bold small-caps ' : ''}${px}px ${title ? TITLE : BODY}`;
     g.fillStyle = '#' + hex; g.textBaseline = 'top'; g.textAlign = center ? 'center' : 'left';
     g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
@@ -135,8 +182,66 @@ const UI = (() => {
     g.shadowColor = 'transparent';
   }
 
+  // A text with buttons in it (KEY).
+  const BUTTON_IDS = Object.fromEntries(Object.entries(KEY).map(([id, c]) => [c, id]));
+  function line(s, x, y, size, hex, center, maxW) {
+    const px = size * PT(), high = px * 1.9, wide = high * 1.08;
+    const measure = part => { g.font = `${px}px ${BODY}`; return BUTTON_IDS[part] ? wide : g.measureText(part).width; };
+    const parts = s.split(/([\x01-\x13\x80-\x8f])/).filter(Boolean);
+    const total = parts.reduce((sum, part) => sum + measure(part), 0);
+    const squeeze = maxW && total > maxW * W ? maxW * W / total : 1;   // the game scrolls instead
+    let at = x - (center ? total * squeeze / W / 2 : 0);
+    for (const part of parts) {
+      const w = measure(part) * squeeze / W;
+      if (BUTTON_IDS[part]) button(BUTTON_IDS[part], at + w / 2, y + px * 0.95 / H, false, high * squeeze / (BUTTON_H * H));
+      else text(part, at, y + px * (1 - squeeze) * 0.7 / H, size * squeeze, false, hex);
+      at += w;
+    }
+  }
+
+  // The controller's buttons, put together from plain shapes like ui_draw_button() does.
+  const BUTTON_H = 0.029, BUTTON_W = BUTTON_H * 0.5625, BUTTON_SPACE = 0.0195;
+  function button(id, x, y, next, scale = 1) {
+    const w = BUTTON_W * scale, h = BUTTON_H * scale, r = h * H / 2;
+    const disc = (size, color) => { g.fillStyle = color; g.beginPath(); g.arc(X(x), Y(y), r * size, 0, 7); g.fill(); };
+    const word = (s, size, hex) => {
+      const px = size * (1 + scale) / 2 * PT();   // letters shrink less than the button they are on
+      g.font = `600 ${px}px ${BODY}`; g.fillStyle = '#' + hex; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(s, X(x), Y(y) + px * 0.05);
+    };
+    if (!id) {                             // not set yet
+      const s = r * 1.6; g.strokeStyle = next ? '#F4C860' : '#7A6454'; g.lineWidth = Math.max(1.5, r * 0.16);
+      g.strokeRect(X(x) - s / 2, Y(y) - s / 2, s, s);
+    } else if (/^[LR][12]$/.test(id)) { rect(x, y, w, h * 0.80, 226, 218, 204, 255); word(id, 17, '241814'); }
+    else if (id === 'Touchpad') { rect(x, y, w, h * 0.70, 226, 218, 204, 255); rect(x, y, w * 0.84, h * 0.54, 36, 24, 20, 255); }
+    else if (/^(Up|Down|Left|Right)+$/.test(id)) {     // the cross, the pressed ends are lit
+      const across = /Left|Right/.test(id);
+      rect(x, y, w * 0.34, h, 124, 114, 106, 255); rect(x, y, w, h * 0.34, 124, 114, 106, 255);
+      for (const [end, side] of [['Up', -0.32], ['Down', 0.32], ['Left', -0.32], ['Right', 0.32]])
+        if (id.includes(end)) rect(x + (across ? w * side : 0), y + (across ? 0 : h * side), w * (across ? 0.36 : 0.34), h * (across ? 0.34 : 0.36), 255, 244, 220, 255);
+    } else {
+      disc(1, 'rgb(24,19,18)');
+      if (/^[LR]S-/.test(id)) {            // a pushed stick: its letter and an arrow at the edge
+        const angle = WAYS.indexOf(id.slice(3)) * Math.PI / 4, across = Math.sin(angle), up = Math.cos(angle);
+        g.fillStyle = 'rgb(255,214,120)'; g.beginPath();
+        for (const [out, side] of [[0.96, 0], [0.48, -0.46], [0.48, 0.46]])
+          g.lineTo(X(x) + r * (across * out + up * side), Y(y) + r * (across * side - up * out));
+        g.fill();
+        const px = 15 * (1 + scale) / 2 * PT();
+        g.font = `600 ${px}px ${BODY}`; g.fillStyle = '#E2DACC'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(id[0], X(x) - r * 0.26 * across, Y(y) + r * 0.26 * up + px * 0.05);
+      } else if (id === 'Cross') word('\u2715', 23, '8FB4F0');
+      else if (id === 'Circle') { disc(0.62, 'rgb(236,96,96)'); disc(0.42, 'rgb(24,19,18)'); }
+      else if (id === 'Square') { rect(x, y, w * 0.54, h * 0.54, 232, 146, 200, 255); rect(x, y, w * 0.36, h * 0.36, 24, 19, 18, 255); }
+      else if (id === 'Triangle') {
+        g.fillStyle = 'rgb(104,214,172)'; g.beginPath();
+        g.moveTo(X(x), Y(y) - r * 0.60); g.lineTo(X(x) + r * 0.60, Y(y) + r * 0.40); g.lineTo(X(x) - r * 0.60, Y(y) + r * 0.40); g.fill();
+      } else word(id, 15, 'E2DACC');        // L3, R3
+    }
+  }
+
   const L = { MW: 0.300, brandY: 0.111, brandH: 0.082, bannerY: 0.176, bannerH: 0.034, rowH: 0.041,
-              helpGap: 0.003, helpH: 0.054, bodyTopPad: 0.040, bodyBottomPad: 0.035, bottomY: 0.950 };
+              helpGap: 0.003, helpH: 0.061, bodyTopPad: 0.040, bodyBottomPad: 0.035, bottomY: 0.950 };
   let hit = null;   // row geometry of the last frame, for the mouse
 
   function draw(now) {
@@ -163,7 +268,14 @@ const UI = (() => {
     if (n <= 0) { drawToast(now); hit = null; return; }
 
     const hasIcons = st.items.some(i => ready(i.icon));
-    const labelX = textL + (hasIcons ? 0.022 : 0);
+    // a star on the favorites and a controller on the rows with a hotkey, left of everything else
+    const short = st.shortcuts, marks = st.items.map(it => {
+      const path = short && it.kind !== 'hotkey' && rowPath(it);
+      return { favorite: path && !it.path && short.has('favorite', it, path), hotkey: path && short.ready(it, path) };
+    });
+    const controllerX = textL + (marks.some(m => m.favorite) ? 0.018 : 0);
+    const iconX = controllerX + (marks.some(m => m.hotkey) ? 0.020 : 0);
+    const labelX = iconX + (hasIcons ? 0.022 : 0);
     const infoH = st.items.some(i => i.info) ? 0.024 : 0;
     const helpH = L.helpH + (st.marks.length || st.iconLegend ? 0.023 : 0) + infoH;
     const maxVisible = Math.floor((L.bottomY - bodyTop - L.bodyTopPad - L.bodyBottomPad - L.helpGap - helpH) / rowH);
@@ -200,23 +312,29 @@ const UI = (() => {
       const it = st.items[i], cy = firstRowY + (i - first) * rowH, hot = i === st.cursor;
       const hex = it.disabled ? '8E8783' : hot ? 'FFF1DB' : 'DECCAE', ty = cy - 0.012;
       const arrow = hot ? [244, 216, 193] : [166, 161, 156];
-      if (ready(it.icon)) sprite(it.icon, textL + 0.008, cy, 0.016, 0.028, 255, 255, 255, 255);
+      if (marks[i].favorite && ready(ART.favorite)) sprite(ART.favorite, textL + 0.006, cy, 0.0135, 0.024, 255, 255, 255, 255);
+      if (marks[i].hotkey && ready(ART.controller)) sprite(ART.controller, controllerX + 0.007, cy, 0.0150, 0.0267, 232, 199, 123, 255);
+      if (ready(it.icon)) sprite(it.icon, iconX + 0.008, cy, 0.016, 0.028, 255, 255, 255, 255);
       let label = it.label, scroller = false;
       if (it.kind === 'adjust') { label = it.intDisplay ? `${it.label}:  [ ${Math.round(it.value)} ]` : `${it.label}: [ ${it.value.toFixed(2)} ]`; scroller = true; }
-      else if (it.kind === 'int') { label = `${it.label}:  [ ${it.obj[it.key]} ]`; scroller = true; }
+      else if (it.kind === 'int') { label = `${it.label}:  [ ${it.obj[it.key]}${it.pager ? ` / ${it.hi}` : ''} ]`; scroller = true; }
       else if (it.kind === 'opt') {
         const idx = it.obj[it.key], v = it.opts[idx] ?? '';
         if (it.counter && it.opts.length === 0) label = `${it.label}: [NONE]`;
         else { label = it.counter ? `${it.label}: [${idx + 1}/${it.opts.length}] [ ${v} ]` : `${it.label}:  [ ${v} ]`; scroller = true; }
       }
-      else if (it.kind === 'toggleOpt') label = `${it.label}:  [ ${it.opts[it.obj2[it.key2] | 0] ?? ''} ]`;
-      const room = (it.kind === 'toggleOpt' ? textR - 0.052 : scroller ? textR - 0.03 : it.kind === 'action' ? textR + 0.01 : textR - 0.015) - labelX;
+      else if (it.kind === 'toggleOpt') label = `${it.label}:  [ ${it.change ? it.value : it.opts[it.obj2[it.key2] | 0] ?? ''} ]`;
+      const end = it.kind === 'hotkey' ? textR - BUTTON_SPACE * it.slots - 0.004 : it.kind === 'toggleOpt' ? textR - 0.052
+        : scroller ? textR - 0.03 : it.kind === 'action' ? textR + 0.01 : textR - 0.015;
+      if (it.kind === 'hotkey')
+        for (let k = 0; k < it.slots; k++) button(it.buttons[k], textR - 0.005 - BUTTON_SPACE * (it.slots - 1 - k), cy, k === it.nextButton);
+      const room = end - labelX;
       text(label, labelX, ty, 22, false, hex, false, room);
       if (it.kind === 'toggle') {
         const on = it.get();
         sprite(on ? ART.star : ART.star_outline, textR - 0.004, cy, 0.014, 0.025, on ? 240 : 166, on ? 190 : 161, on ? 86 : 156, 255);
       } else if (it.kind === 'toggleOpt') {
-        const on = !!it.obj[it.key];
+        const on = it.change ? true : !!it.obj[it.key];
         sprite(ART.selection_arrow_right, textR - 0.044, cy, -0.010, 0.020, ...arrow, 255);
         sprite(ART.selection_arrow_right, textR - 0.028, cy, 0.010, 0.020, ...arrow, 255);
         sprite(on ? ART.star : ART.star_outline, textR - 0.004, cy, 0.014, 0.025, on ? 240 : 166, on ? 190 : 161, on ? 86 : 156, 255);
@@ -236,13 +354,23 @@ const UI = (() => {
     sprite(ART.inkroller_1a, mx, helpY + helpH * 0.5, MW, helpH, 78, 25, 21, 255);
     if (sel && sel.info) text(sel.info, textL, helpY + 0.003, 16, false, 'E8C77B', false, textR - textL);
     helpY += infoH;
-    const renamable = sel && sel.rename && !inactive(sel);
-    const hint = renamable ? (sel.remove ? 'Square: delete    Triangle: rename' : 'Triangle: rename')
-                           : scroller ? 'D-Pad Left / Right: change' : 'D-Pad Up / Down: navigate';
-    text(hint, textL, helpY + 0.003, 16, false, 'E2CDAA');
-    let keys = inactive(sel) ? 'O: back' : sel.kind === 'toggleOpt' ? 'X: on / off    O: back' : scroller ? (sel.apply ? 'X: apply    O: back' : 'X: next value    O: back') : 'X: select    O: back';
-    if (sel.remove && !inactive(sel) && !renamable) keys += '    Square: remove';
-    text(keys, textL, helpY + 0.026, 16, false, 'E2CDAA');
+    const usable = !inactive(sel), keys = [], key = (buttons, does) => keys.push(`${buttons} ${does}`);
+    key(KEY.UpDown, 'navigate');             // first line: moving around
+    if (scroller) key(KEY.LeftRight, 'change');
+    if (st.pager) key(KEY.L1 + KEY.R1, 'page');
+    text(sel.hint || keys.join('    '), textL, helpY + 0.005, 16, false, 'E2CDAA', false, textR - textL);
+    keys.length = 0;                         // second line: what the buttons do here
+    if (usable) key(KEY.Cross, sel.xText || (sel.kind === 'toggleOpt' ? 'on / off' : scroller ? (sel.apply ? 'apply' : 'next value') : 'select'));
+    key(KEY.Circle, 'back');
+    if (sel.edit) key(KEY.Square, 'edit');
+    if (usable && sel.remove) key(KEY.Square, sel.rename ? 'delete' : 'remove');
+    if (usable && sel.rename) key(KEY.Triangle, 'rename');
+    const path = short && rowPath(sel);
+    if (path && short.allowed(sel, 'favorite')) key(KEY.Square, short.has('favorite', sel, path) ? 'unfavorite' : 'favorite');
+    if (path && short.allowed(sel, 'hotkey')) key(KEY.Triangle, short.has('hotkey', sel, path) ? 'edit hotkey' : 'hotkey');
+    if (sel.path) key(KEY.R3, 'show in menu');
+    text(sel.keys || keys.join('    '), textL, helpY + 0.031, 16, false, 'E2CDAA', false, textR - textL);
+    helpY += 0.007;
     let legendX = textL;   // what the icon and, in the game, the arrow colors mean
     if (st.iconLegend) {
       if (ready(st.iconLegend.icon)) sprite(st.iconLegend.icon, legendX + 0.006, helpY + 0.061, 0.012, 0.021, 255, 255, 255, 255);
@@ -270,7 +398,8 @@ const UI = (() => {
   const isScroller = it => !inactive(it) && (it.kind === 'adjust' || it.kind === 'int' || it.kind === 'toggleOpt' ||
                             (it.kind === 'opt' && !(it.counter && it.opts.length === 0)));
 
-  function enterPage(page) {
+  function enterPage(page, from) {
+    st.paths.push(from && !from.loose ? rowPath(from) : null);
     st.saved.push(st.cursor); st.stack.push(page);
     st.cursor = st.remembered.get(page) || 0; st.hotY = -1;
   }
@@ -278,12 +407,55 @@ const UI = (() => {
     const page = st.stack[st.stack.length - 1];
     if (st.stack.length === 1) return;       // the preview stays open: Main is as far back as it goes
     st.remembered.set(page, st.cursor);
-    st.stack.pop(); st.cursor = st.saved.pop() || 0; st.hotY = -1;
+    st.stack.pop(); st.paths.pop(); st.cursor = st.saved.pop() || 0; st.hotY = -1;
     if (page.leave) page.leave();
   }
 
+  // A page that is open already, further down: closes what is on top of it.
+  function backTo(page) {
+    const at = st.stack.lastIndexOf(page);
+    while (at >= 0 && st.stack.length > at + 1) leavePage();
+    return at >= 0;
+  }
+
+  // R3 on a favorite or hotkey: its page with that row selected. Back leads to where it was pressed.
+  function goTo(page, path, row) {
+    const before = path.split(' > ').slice(0, -1).join(' > ');
+    if (backTo(page)) st.paths[st.paths.length - 1] = before;
+    else { st.paths.push(before); st.saved.push(st.cursor); st.stack.push(page); }
+    st.cursor = row; st.hotY = -1;
+  }
+
+  // Toasts of a favorite name the page it is from: "God Mode (Horse)".
+  function told(it) {
+    const parts = it.path ? it.path.split(' > ') : [];
+    return parts.length > 1 ? `${it.label} (${parts[parts.length - 2]})` : it.label;
+  }
+  function notifySwitch(name, on) { api.notify(`${name}: ${on ? 'ENABLED' : 'DISABLED'}`, on ? 'E8C77B' : 'E2AA95'); }
+
+  // Every page of a list keeps the row the cursor was on; one that was not seen yet starts at the top.
+  function listRow(row) {
+    const { obj, key, first } = st.pager, id = `${key}:${obj[key]}`;
+    if (!st.listRows.has(obj)) st.listRows.set(obj, new Map());
+    const rows = st.listRows.get(obj);
+    if (row === undefined) return first + (rows.get(id) || 0);
+    if (row >= first) rows.set(id, row - first);
+    return row;
+  }
+  function turnPage(by, pressed) {         // from the last page on to the first one, but not while held
+    const { obj, key, count } = st.pager;
+    let n = obj[key] + by;
+    if (n < 1 || n > count) {
+      if (!pressed) return;
+      n = n < 1 ? count : 1;
+    }
+    obj[key] = n;
+    st.cursor = listRow(); st.hotY = -1; st.scrollPage = null;
+  }
+
   function apply(ev) {
-    const { up, down, left, right, accept, cancel, remove, rename, multiplier = 1 } = ev;
+    if (ev.L1 || ev.R1) { if (st.pager) turnPage(ev.R1 ? 1 : -1, !ev.multiplier); return; }
+    const { up, down, left, right, accept, cancel, remove, rename, R3, multiplier = 1 } = ev;
     const n = st.items.length;
     if (cancel) { leavePage(); return; }
     if (n > 0) {
@@ -293,9 +465,10 @@ const UI = (() => {
     } else st.cursor = 0;
 
     const it = st.items[st.cursor];
-    if ((left || right) && it) {
+    if ((left || right) && it && !inactive(it)) {
       const sign = right ? 1 : -1;
-      if (it.kind === 'adjust' && it.fn) {
+      if (it.change) it.change(sign * multiplier);
+      else if (it.kind === 'adjust' && it.fn) {
         const delta = it.step * sign;
         if (it.fn(delta) !== false) it.value += delta;
       } else if (it.kind === 'int') {
@@ -312,38 +485,48 @@ const UI = (() => {
         if (it.onChange) it.onChange();
       }
     }
+    if (R3) { if (it && it.path) st.shortcuts.go(it); return; }
+    if (remove && it && it.edit) { it.edit(); return; }
     if (remove && it && it.remove && !inactive(it)) {
       if (typeof it.remove === 'function') it.remove(); else api.notify(`${it.label}: removed`);
     }
     if (rename && it && it.rename && !inactive(it)) it.rename();
-    if (accept && it && !inactive(it)) {
-      if (it.kind === 'toggleOpt') {
-        it.obj[it.key] = it.obj[it.key] ? 0 : 1;
-        api.notify(`${it.label}: ${it.obj[it.key] ? 'ENABLED' : 'DISABLED'}`, it.obj[it.key] ? 'E8C77B' : 'E2AA95');
-      } else if (it.kind === 'toggle') {
-        if (it.apply) it.apply();
-        else { const on = it.flip(); api.notify(`${it.label}: ${on ? 'ENABLED' : 'DISABLED'}`, on ? 'E8C77B' : 'E2AA95'); }
-      } else if (it.kind === 'action') {
-        api.notify(it.label);
-        it.fn();
-      } else if (it.kind === 'submenu') {
-        enterPage(it.page);
-      } else if (it.kind === 'adjust') {
-        if (it.apply) it.apply();
-        else if (!it.intDisplay && it.fn && it.fn(it.step) !== false) it.value += it.step;
-      } else if (it.kind === 'int') {
-        it.obj[it.key] += it.step; if (it.obj[it.key] > it.hi) it.obj[it.key] = it.lo;
-      } else if (it.kind === 'opt' && it.opts.length > 0) {
-        if (!(it.obj[it.key] >= 0 && it.obj[it.key] < it.opts.length)) it.obj[it.key] = 0;
-        if (it.apply) {             // apply rows confirm with X; the C fn usually toasts its result
-          api.notify(`${it.label}: ${it.opts[it.obj[it.key]]}`);
-          if (typeof it.apply === 'function') it.apply();
-        } else it.obj[it.key] = (it.obj[it.key] + 1) % it.opts.length;
-      }
+    if (it && ((remove && !it.remove) || (rename && !it.rename)) && st.shortcuts) {
+      const list = remove ? 'favorite' : 'hotkey', path = rowPath(it);
+      if (path && st.shortcuts.allowed(it, list)) { st.shortcuts.press(list, it, path); return; }
+    }
+    if (accept && it && !inactive(it)) pressRow(it);
+  }
+
+  function pressRow(it) {                   // what X does on a row
+    if (it.kind === 'toggleOpt') {
+      if (it.apply) it.apply();
+      else { it.obj[it.key] = it.obj[it.key] ? 0 : 1; notifySwitch(told(it), it.obj[it.key]); }
+    } else if (it.kind === 'toggle') {
+      if (it.apply) it.apply();
+      else notifySwitch(told(it), it.flip());
+    } else if (it.kind === 'action') {
+      api.notify(told(it));
+      it.fn();
+    } else if (it.kind === 'hotkey') {
+      it.fn();
+    } else if (it.kind === 'submenu') {
+      enterPage(it.page, it);
+    } else if (it.kind === 'adjust') {
+      if (it.apply) it.apply();
+      else if (!it.intDisplay && it.fn && it.fn(it.step) !== false) it.value += it.step;
+    } else if (it.kind === 'int') {
+      it.obj[it.key] += it.step; if (it.obj[it.key] > it.hi) it.obj[it.key] = it.lo;
+    } else if (it.kind === 'opt' && it.opts.length > 0) {
+      if (!(it.obj[it.key] >= 0 && it.obj[it.key] < it.opts.length)) it.obj[it.key] = 0;
+      if (it.apply) {             // apply rows confirm with X; the C fn usually toasts its result
+        if (!it.xText) api.notify(`${told(it)}: ${it.opts[it.obj[it.key]]}`);
+        if (typeof it.apply === 'function') it.apply();
+      } else it.obj[it.key] = (it.obj[it.key] + 1) % it.opts.length;
     }
   }
 
-  // Held buttons from keyboard, gamepad and the on-screen pad, with auto repeat for the D-Pad.
+  // Held buttons from keyboard, gamepad and the on-screen pad (pad.js), with auto repeat for the D-Pad.
   const held = { key: new Set(), pad: new Set(), touch: new Set() };
   const presses = [];   // presses since the last frame, in order, even if already released
   const latch = b => presses.push(b);
@@ -351,7 +534,8 @@ const UI = (() => {
   const queue = [];
   const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down',
                    a: 'left', d: 'right', Enter: 'accept', ' ': 'accept', x: 'accept', Backspace: 'cancel',
-                   Escape: 'cancel', o: 'cancel', q: 'remove', Delete: 'remove', r: 'rename', F2: 'rename' };
+                   Escape: 'cancel', o: 'cancel', q: 'remove', Delete: 'remove', r: 'rename', F2: 'rename',
+                   PageUp: 'L1', PageDown: 'R1', Home: 'L2', End: 'R2', f: 'L3', g: 'R3', t: 'Touchpad' };
   window.addEventListener('keydown', e => {
     const k = KEYMAP[e.key] || KEYMAP[e.key.toLowerCase()];
     if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -361,24 +545,59 @@ const UI = (() => {
   window.addEventListener('keyup', e => { const k = KEYMAP[e.key] || KEYMAP[e.key.toLowerCase()]; if (k) held.key.delete(k); });
   window.addEventListener('blur', () => held.key.clear());
   api.press = (b, down) => { if (down) { held.touch.add(b); latch(b); } else held.touch.delete(b); };
+  api.locked = new Set();                  // on-screen buttons that stay pressed after a double click
 
-  function pollPad() {
+  // Both sticks as x and y from -1 (left, up) to 1. The way they are pushed only counts once they stayed
+  // there for a moment, as in stick_ways() of src/shortcuts.c. mute: used for a hotkey and not back yet.
+  const touchSticks = [[0, 0], [0, 0]];
+  const sticks = ['LS-', 'RS-'].map(name => ({ name, x: 0, y: 0, way: -1, next: -1, since: 0, fresh: false, mute: false }));
+  api.stick = (k, x, y) => { touchSticks[k] = [x, y]; };
+  function pollSticks(now, pads) {
+    sticks.forEach((s, k) => {
+      [s.x, s.y] = touchSticks[k];
+      for (const p of pads) {
+        const x = p.axes[2 * k] || 0, y = p.axes[2 * k + 1] || 0;
+        if (Math.hypot(x, y) > Math.hypot(s.x, s.y)) { s.x = x; s.y = y; }
+      }
+      const was = s.way;
+      let next = -1, best = 0;
+      if (Math.hypot(s.x, s.y) >= (s.way < 0 ? 0.7 : 0.5))
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4, fits = (s.x * Math.sin(angle) - s.y * Math.cos(angle)) * (i === s.way ? 1.1 : 1);
+          if (fits > best) { best = fits; next = i; }
+        }
+      if (next !== s.next) { s.next = next; s.since = now; }
+      if (next < 0 || now - s.since >= 90) s.way = next;
+      s.fresh = s.way >= 0 && s.way !== was;
+      if (s.way < 0) s.mute = false;
+    });
+  }
+
+  function pollPad(now) {
     held.pad.clear();
-    for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) {
-      if (!p) continue;
+    const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+    pollSticks(now, pads);
+    const { way, mute } = sticks[0];       // here the left stick moves through the menu too, but not at a slant
+    if (way >= 0 && way % 2 === 0 && !mute && !st.capture) held.pad.add(['up', 'right', 'down', 'left'][way / 2]);
+    for (const p of pads) {
       const b = i => p.buttons[i] && p.buttons[i].pressed;
-      if (b(12) || p.axes[1] < -0.6) held.pad.add('up');
-      if (b(13) || p.axes[1] > 0.6) held.pad.add('down');
-      if (b(14) || p.axes[0] < -0.6) held.pad.add('left');
-      if (b(15) || p.axes[0] > 0.6) held.pad.add('right');
+      if (b(12)) held.pad.add('up');
+      if (b(13)) held.pad.add('down');
+      if (b(14)) held.pad.add('left');
+      if (b(15)) held.pad.add('right');
       if (b(0)) held.pad.add('accept');
       if (b(1)) held.pad.add('cancel');
       if (b(2)) held.pad.add('remove');
       if (b(3)) held.pad.add('rename');
+      for (const [i, id] of EXTRA) if (b(i)) held.pad.add(id);
     }
   }
 
   const DIRS = ['up', 'down', 'left', 'right'];
+  // L1 and R1 turn pages, the rest only matters while a hotkey is set (the browser's numbers for them); the names of the others.
+  const EXTRA = [[4, 'L1'], [5, 'R1'], [6, 'L2'], [7, 'R2'], [10, 'L3'], [11, 'R3'], [17, 'Touchpad']];
+  const NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', accept: 'Cross', cancel: 'Circle', remove: 'Square', rename: 'Triangle' };
+  const anyHeld = () => held.key.size + held.pad.size + held.touch.size > 0;
   // Returns this frame's events in order: fresh presses first, then D-Pad auto repeat.
   function collect(now) {
     const on = new Set([...held.key, ...held.pad, ...held.touch]);
@@ -388,13 +607,13 @@ const UI = (() => {
       const r = rs(b); r.down = true; r.since = now; r.next = now + 380;
       events.push({ [b]: 1 });
     }
-    for (const b of [...DIRS, 'accept', 'cancel', 'remove', 'rename']) {
+    for (const b of [...DIRS, 'accept', 'cancel', 'remove', 'rename', ...EXTRA.map(x => x[1])]) {
       const r = rs(b);
       if (!on.has(b)) { r.down = false; continue; }
       if (fresh.includes(b)) continue;
       if (!r.down) { r.down = true; r.since = now; r.next = now + 380; events.push({ [b]: 1 }); continue; }  // gamepad
-      if (DIRS.includes(b) && now >= r.next) {
-        r.next = now + 70;
+      if ((DIRS.includes(b) || b === 'L1' || b === 'R1') && now >= r.next) {
+        r.next = now + (DIRS.includes(b) ? 70 : 120);
         const t = now - r.since;        // long lists speed up while held, like ui_repeat_multiplier
         events.push({ [b]: 1, multiplier: t > 3000 ? 20 : t > 1500 ? 5 : 1 });
       }
@@ -430,16 +649,37 @@ const UI = (() => {
   // ---- main loop ---------------------------------------------------------
   function build() {
     if (st.back) { st.back = false; leavePage(); }
-    if (st.open) { const page = st.open; st.open = null; enterPage(page); }
-    st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null;
+    if (st.open) { const page = st.open; st.open = null; if (!backTo(page)) enterPage(page); }
+    st.loose = false;
+    st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null; st.pager = null;
     const page = st.stack[st.stack.length - 1];
     if (page) page();
     if (st.cursor >= st.items.length) st.cursor = Math.max(0, st.items.length - 1);   // rows went away
+    if (st.pager) listRow(st.cursor);
   }
+  let capturing = null;
   function frame(now) {
-    pollPad();
-    const events = [...collect(now), ...queue.splice(0)];
+    pollPad(now);
+    let events = [...collect(now), ...queue.splice(0)];
     build();
+    if (st.capture || st.wait) {           // the buttons of a hotkey are being set: the menu does not react to them
+      if (st.capture && st.capture !== capturing) {   // just started: what is held on the screen counts
+        for (const b of api.locked) events.push({ [b]: 1 });
+        for (const s of sticks) s.fresh = s.way >= 0;
+      }
+      capturing = st.capture;
+      for (const s of sticks) s.mute = s.way >= 0;
+      if (st.capture) for (const ev of events)
+        for (const b in ev) if (st.capture && b !== 'multiplier') st.capture(NAMES[b] || b);
+      for (const s of sticks) if (st.capture && s.fresh) st.capture(s.name + WAYS[s.way]);
+      if (!st.capture) {                   // done: nothing stays pressed
+        for (const b of api.locked) held.touch.delete(b);
+        api.locked.clear();
+      }
+      if (!anyHeld()) st.wait = false;
+      events = [];
+      build();
+    }
     for (const e of events) {
       apply(e);
       build();                  // a pushed or popped page is built right away
