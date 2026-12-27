@@ -275,10 +275,11 @@ right away, no Save Config needed.
 |                     | Spawned Peds                                       | Tick one or several peds, or turn on **Apply To All**, then open **Actions**: **Animations**, Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze                                                               |
 | **Wagons & Boats**  | Model / Spawn                                      | Choose a model and spawn it                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawned Wagons                                     | Select, delete or delete all listed                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Objects**         | Spawn Frozen                                       | Toggle: new objects do not move after surface placement                                                                                                                                                                                                                                                                                                                                                                  |
+| **Objects**         | Place By Hand                                      | Toggle (on by default): the object under the cursor is already there and follows where you look, see below                                                                                                                                                                                                                                                                                                                  |
+|                     | Spawn Frozen                                       | Toggle: new objects do not move after surface placement                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Trigger Physics On Spawn                           | Toggle: new unfrozen objects with physics drop at once                                                                                                                                                                                                                                                                                                                                                                   |
 |                     | 34 categories                                      | 4,810 objects, sorted by label, 50 per page: barrels, camp, furniture, kitchen, food, lamps, clothing, tools, weapons, farm, fences, doors, signs, graveyard, trees, rocks and more                                                                                                                                                                                                                                      |
-|                     | Spawned Objects                                    | The same list for objects. **Edit** has the **Freeze** toggle, **Trigger Physics** and the position and rotation: **POS X/Y/Z** and **ROT X/Y/Z** for one object, **MOVE X/Y/Z** and **ROTATE X/Y/Z** for several. **Move Step** (0.01 to 10) and **Rotate Step** (0.01 to 90) set how far one press goes                                                                                                                |
+|                     | Spawned Objects                                    | The same list for objects. **Edit** has **Place By Hand**, **Duplicate**, **Put On Ground**, the **Freeze** toggle, **Trigger Physics** and the position and rotation: **POS X/Y/Z** and **ROT X/Y/Z** for one object, **MOVE X/Y/Z** and **ROTATE X/Y/Z** for several. **Move Step** (0.01 to 10) and **Rotate Step** (0.01 to 90) set how far one press goes|
 | **Train**           | Train / Direction                                  | Choose one of 32 trains (passenger, cargo, army, trolleys, handcart, ghost train, ...) and the direction of travel                                                                                                                                                                                                                                                                                                       |
 |                     | Drive Off-Track                                    | Off by default. When on, the next Spawn Train puts only the engine down in front of you, free of the tracks: drive it anywhere with **X** / **R1**, steer with the **left stick**; it follows the ground but passes through obstacles. Flip Train turns it round on the spot                                                                                                                            |
 |                     | Spawn Train                                        | Spawns the train on the nearest tracks with no crew and seats you in the engine (the handcart sets you down beside it; get on with the enter button). Drive like a story train: **X** accelerates, **R1** brakes and then reverses (up to half the top speed), **L2** rings the bell, **L3** blows the whistle, **left stick left/right** remembers which way to take at the coming junctions, up/down stops changing them; with neither pressed it holds its speed |
@@ -293,7 +294,7 @@ right away, no Save Config needed.
 
 Object spawning attempts to place objects on the surface below before applying
 Freeze or Physics. If placement fails, a warning is shown and the object's
-position can be adjusted in **Spawned Objects**. Capacity is limited per type.
+position can be adjusted in **Spawned Objects**.
 Large objects such as trees and rocks appear further away, so they do not land on you.
 Objects marked with a weight icon have physics: they can fall and be pushed. All others
 (such as anvils, trees and rocks) are always frozen, because they would fall through the
@@ -301,17 +302,62 @@ ground. You can still move them in **Edit**, where **Trigger Physics** is only s
 selected object has physics. An object that does not react to physics or falls through the
 ground anyway is frozen in place and loses its icon until the game is restarted.
 
+How much you can spawn at the same time depends on the console:
+
+| Console       | Peds | Wagons | Objects |
+| ------------- | ---- | ------ | ------- |
+| PS4           | 40   | 20     | 300     |
+| PS4 Pro       | 60   | 24     | 500     |
+| PS5 / PS5 Pro | 80   | 32     | 1000    |
+
+These are the most the menu allows. The game itself only has room for a fixed number of peds,
+wagons and objects, and it shares that room with towns, camps and missions. The menu checks it
+before every spawn and always leaves some free, because the game crashes when it runs out. So in a
+busy place or during a mission less may fit. The spawned lists show how many more fit right now.
+Lists with more than 50 entries have pages.
+
 In **Spawned Peds** and **Spawned Objects**, **Sort By** lists the last spawned or the
 nearest first, and you can delete the selected ones or all. With nothing selected,
 **Actions** and **Edit** work on the one you spawned last.
 
 On the spawner pages, arrows in the game show what is what, and the menu footer explains
 the colors in use: **red** is the row under the cursor, **yellow** the one you spawned or
-selected last, **blue** the other selected ones. Spawning something never deselects anything.
+selected last, **blue** the other selected ones. On the **Edit** page a **white** arrow shows the
+middle that several objects turn around. Spawning something never deselects anything.
 
 With several objects selected there is no single position to show, so **MOVE** and
-**ROTATE** start at 0 and count how far you went. Every object moves from where it is
-and turns on the spot, so the arrangement keeps its shape.
+**ROTATE** start at 0 and count how far you went. **Origin** says what they turn around:
+
+| Origin              | What happens                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Center Of Selection | The default: they turn as one around their middle, so the arrangement keeps its shape |
+| Individual Origins  | Every object turns on its own and stays where it is                                   |
+| Last Selected       | They turn as one around the object you selected last                                  |
+| Where I Stand       | They turn as one around you (only on the **Edit** page)                               |
+
+#### Placing by hand
+
+With **Place By Hand** on, you see every object in the game while you scroll through a category: the
+one under the cursor follows the middle of the screen. **X** takes it. Then look where it should go,
+turn it with **D-Pad Left / Right** and put it down with **X**, or cancel with **Circle**. Either way
+you are back in the list with the next one in front of you.
+
+**ROTATE X/Y/Z** turns or tilts it, and its lowest point stays on the ground. **MOVE X/Y/Z** moves it
+away from the point you look at, **MOVE Z** up or down. **Follow** switches to a fixed distance in
+front of you, and MOVE then counts from there. The next object starts with the same values;
+**Reset Move And Rotate** sets them back to 0.
+
+**Put Down And Take A Copy** leaves it there and hands you the next one, which is quick for
+fences, chairs or a row of barrels. **Spawn Frozen** and **Trigger Physics On Spawn** are on this
+page too, and they are the same settings as on the Objects page.
+
+**Edit → Place By Hand** picks up objects that are already there, also several at once. They keep
+their arrangement, and **Circle** puts them back where they were. **Freeze** and **Trigger Physics**
+decide whether they stay in place or fall once you put them down. While you carry something it has
+no collision.
+
+**Origin** is the same setting as on the **Edit** page. With **Last Selected**, the object you selected
+last is the one that follows your look, and the others keep their places around it.
 
 ### 8. Model Changer
 
@@ -433,7 +479,8 @@ Use **Settings → Save Config** to save supported settings. The data directory
 must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
 Run, Swim and Jump levels and the Tuberculosis Mode blinking), the weather,
 time and date settings, the menu and toast positions, the spawner settings (with
-Apply To All and Sort By for spawned peds and objects, and the Move and Rotate Step),
+Apply To All and Sort By for spawned peds and objects, the Move and Rotate Step,
+Place By Hand, Follow and Origin),
 Lock Honor, the train settings (train, direction, off-track, junction control,
 max speed, acceleration), the No-Clip speed, the balloon settings, the animation,
 emote and speech options, the inspector radius and Apply To All, the
