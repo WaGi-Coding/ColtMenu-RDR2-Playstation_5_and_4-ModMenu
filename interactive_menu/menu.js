@@ -34,8 +34,9 @@ const S = {
   invPage: D.inventory.map(() => 1), grade: D.inventory.map(c => c.items.map(() => 0)),
   owned: [], ownedPage: 1,
   pedGroup: 0, pedModel: D.pedGroups.map(() => 0),
-  spawned: { ped: [], wagon: [], object: [] }, sel: { wagon: 0 }, spawnedAll: { ped: 0, object: 0 }, spawnedSort: { ped: 0, object: 0 }, moved: { key: '', by: [] },
+  spawned: { ped: [], wagon: [], object: [] }, sel: { wagon: 0 }, spawnedAll: { ped: 0, object: 0 }, spawnedSort: { ped: 0, object: 0 }, spawnedPage: { ped: 1, object: 1 }, moved: { key: '', by: [] },
   objectPage: D.objectGroups.map(() => 1),
+  hand: null, held: { turn: [0, 0, 0], move: [0, 0, 0] },   // the objects placed by hand; how the last new one was held
   speechPage: D.speech.map(() => 1), lastSpeech: null,
   saved: [], savedPage: 0, savedConfirm: null,
 };
@@ -171,11 +172,15 @@ wrap('teleport_category', (title, cat) => {
 
 // ---- Spawner -----------------------------------------------------------------
 let spawnId = 0;
+const room = kind => D.spawnLimits[kind] - S.spawned[kind].length;   // on the console the game's own room counts too
 function spawn(kind, name, physics = false) {
+  if (room(kind) <= 0) { toast(`Limit reached: ${D.spawnLimits[kind]} ${kindName(kind, D.spawnLimits[kind])}, delete one first`); return; }
   const id = ++spawnId;
-  S.spawned[kind].push({ id, name, physics, picked: 0, dist: 2 + id % 4, frozen: V['spawner.c:s_object_freeze'] || (kind === 'object' && !physics ? 1 : 0),
-    pos: [-304.97 + id, 789.30, 117.81], rot: [0, 0, 0] });
+  const x = { id, name, physics, picked: 0, dist: 2 + id % 4, frozen: V['spawner.c:s_object_freeze'] || (kind === 'object' && !physics ? 1 : 0),
+    pos: [-304.97 + id, 789.30, 117.81], rot: [0, 0, 0] };
+  S.spawned[kind].push(x);
   toast(`Spawned ${name}`);
+  if (kind === 'object' && V['spawner.c:s_by_hand']) carry([x], true, S.held);
 }
 
 // The game knows which objects have physics; the preview only guesses by category and name.
@@ -217,7 +222,7 @@ function spawnedList(kind, title, submenu, page) {
   return () => {
     const list = S.spawned[kind], picked = list.filter(x => x.picked);
     UI.title(title);
-    UI.subtitle(`${list.length} spawned  |  ${picked.length} selected`);
+    UI.subtitle(`${list.length} spawned  |  room for ${room(kind)}  |  ${picked.length} selected`);
     UI.toggle('Apply To All', S.spawnedAll, kind);
     UI.opt('Sort By', S.spawnedSort, kind, ['Last Spawned', 'Distance']);
     UI.submenu(submenu, P(page));
@@ -230,7 +235,13 @@ function spawnedList(kind, title, submenu, page) {
     UI.separator();
     if (!list.length) { UI.action('Nothing spawned', null, false); return; }
     const order = (a, b) => (S.spawnedSort[kind] && a.dist - b.dist) || b.id - a.id;   // else newest first
-    const shown = [...list].sort(order);
+    const rows = D.spawnedPageRows, pages = Math.ceil(list.length / rows);
+    S.spawnedPage[kind] = Math.min(Math.max(S.spawnedPage[kind], 1), pages);
+    if (pages > 1) {
+      UI.int('Page', S.spawnedPage, kind, 1, pages, 1);
+      UI.separator();
+    }
+    const shown = [...list].sort(order).slice((S.spawnedPage[kind] - 1) * rows, S.spawnedPage[kind] * rows);
     arrows(kind, false, shown[UI.cursorRow()]);
     for (const x of shown) {
       UI.check(`(${x.dist}m) ${x.name}`, !!x.picked, () => { x.picked = x.picked ? 0 : ++spawnId; });
@@ -245,6 +256,7 @@ override('spawned_wagons', () => {
   const list = S.spawned.wagon, any = list.length > 0;
   if (S.sel.wagon >= list.length) S.sel.wagon = Math.max(0, list.length - 1);
   UI.title('Spawned Wagons');
+  UI.subtitle(`${list.length} spawned  |  room for ${room('wagon')}`);
   arrows('wagon', false, list[S.sel.wagon]);
   UI.opt('Wagon', S.sel, 'wagon', list.map(x => x.name), { counter: true });
   UI.action('Delete Selected', () => { list.splice(S.sel.wagon, 1); }, any);
@@ -279,6 +291,15 @@ override('edit_objects', () => {
   if (!t.length) { UI.action('Nothing spawned', null, false); return; }
   const key = t.map(x => x.id).join();
   if (S.moved.key !== key) S.moved = { key, by: [0, 0, 0, 0, 0, 0] };
+  const origin = V['placing.c:s_origin'];
+  if (S.moved.origin !== origin) { S.moved.origin = origin; S.moved.by.fill(0, 3); }   // another way of turning counts from 0
+  if (!one && t.length && origin === 0) UI.marks([...UI.state.marks, 3]);
+  UI.action('Place By Hand', () => carry(t));
+  UI.info('They follow where you look until you put them down');
+  UI.action('Duplicate', () => copy(t));
+  UI.info('Makes copies and lets you place them');
+  UI.action('Put On Ground', () => { toast(`${t.length} ${kindName('object', t.length)} put on the ground`); });
+  UI.separator();
   const frozen = t.every(x => x.frozen);
   UI.check('Freeze', frozen, () => {
     const change = t.filter(x => !frozen || x.physics);
@@ -301,7 +322,10 @@ override('edit_objects', () => {
     const step = +(rot ? D.rotateSteps[V['spawner.c:s_rotate_step']] : D.moveSteps[V['spawner.c:s_move_step']]);
     if (i % 3 === 0) UI.separator();
     if (i === 0) UI.opt('Move Step', V, 'spawner.c:s_move_step', D.moveSteps);
-    if (i === 3) UI.opt('Rotate Step', V, 'spawner.c:s_rotate_step', D.rotateSteps);
+    if (i === 3) {
+      UI.opt('Rotate Step', V, 'spawner.c:s_rotate_step', D.rotateSteps);
+      if (!one) originRow(true);
+    }
     UI.adjust(`${one ? (rot ? 'ROT' : 'POS') : (rot ? 'ROTATE' : 'MOVE')} ${axis}`,
       one ? t[0][part][i % 3] : S.moved.by[i], step, d => {
         t.forEach(x => { x[part][i % 3] = +(x[part][i % 3] + d).toFixed(3); });
@@ -395,6 +419,7 @@ function objectCategory(cat) {
     for (const l of c.labels.slice(first, first + rows)) {
       const physics = hasPhysics(c.name, l);
       UI.action(l, () => spawn('object', l, physics));
+      if (V['spawner.c:s_by_hand']) UI.info('Follows where you look, X: turn it and put it down');
       if (physics) physicsIcon(true);
     }
   });
@@ -403,6 +428,11 @@ function objectCategory(cat) {
 override('objects_menu', () => {
   UI.title('Objects');
   arrows('object');
+  UI.check('Place By Hand', V['spawner.c:s_by_hand'], () => {
+    const on = V['spawner.c:s_by_hand'] = V['spawner.c:s_by_hand'] ? 0 : 1;
+    toast(on ? 'On: the object under the cursor follows where you look, X takes it' : 'Off: new objects are put down in front of you');
+  });
+  UI.info('See every object where you look while you scroll, X takes it');
   UI.check('Spawn Frozen', V['spawner.c:s_object_freeze'], () => {
     const on = V['spawner.c:s_object_freeze'] = V['spawner.c:s_object_freeze'] ? 0 : 1;
     toast(on ? 'On: new objects stay in place, even with physics' : 'Off: new objects with physics can be moved');
@@ -415,9 +445,115 @@ override('objects_menu', () => {
   });
   physicsIcon(false);
   UI.submenu('Spawned Objects', P('spawned_objects'));
+  UI.info(`${S.spawned.object.length} spawned  |  room for ${room('object')}`);
   UI.separator();
-  D.objectGroups.forEach((c, i) => UI.submenu(c.name, objectCategory(i)));
+  D.objectGroups.forEach((c, i) => {
+    UI.submenu(c.name, objectCategory(i));
+    UI.info(`${c.labels.length} objects to choose from`);
+  });
 });
+
+// ---- Placing by hand: in the game the objects follow the look, already while you scroll through a category;
+// here only the rows do something. A new object is held like the last new one. ----
+function carry(items, fresh = false, held = null, remember = !!held) {
+  if (!items.length) { toast('Nothing to place'); return; }
+  S.hand = { items, fresh, remember, turn: [...(held ? held.turn : [0, 0, 0])], move: [...(held ? held.move : [0, 0, 0])], drop: fresh ? V['spawner.c:s_object_physics'] : 0, froze: items.map(x => x.frozen) };
+  const page = P('placing_page'), { remembered, stack } = UI.state;
+  if (!remembered.has(page)) remembered.set(page, 1);   // the first time on ROTATE Z, later where it was
+  if (stack.at(-1) !== page) UI.open(page);
+}
+function copy(items, held = null, remember = false) {
+  if (items.length > room('object')) {
+    toast(`${items.length} copies, but there is room for ${room('object')}: delete some first`);
+    return false;
+  }
+  const made = items.map(x => ({ ...x, id: ++spawnId, picked: 0, pos: [...x.pos], rot: [...x.rot] }));
+  S.spawned.object.push(...made);
+  toast(`${made.length} ${made.length === 1 ? 'copy' : 'copies'}`);
+  if (held) made.forEach(x => { x.rot = x.rot.map((v, i) => +(v - held.turn[i]).toFixed(3)); });   // turned already
+  carry(made, true, held, remember);
+  return true;
+}
+function putDown(again) {
+  const h = S.hand, n = h.items.length;
+  h.items.forEach(x => { x.rot = x.rot.map((v, i) => +(v + h.turn[i]).toFixed(3)); x.pos = x.pos.map((v, i) => +(v + h.move[i]).toFixed(3)); });
+  S.hand = null;
+  toast(`${n} ${kindName('object', n)} put down`);
+  if (!again || !copy(h.items, { turn: n === 1 ? h.turn : [0, 0, 0], move: h.move }, h.remember)) UI.back();
+}
+// What several objects turn around. "Where I Stand" only makes sense on the Edit page.
+const ORIGINS = ['Center Of Selection', 'Individual Origins', 'Last Selected', 'Where I Stand'];
+function originRow(editing) {
+  const key = 'placing.c:s_origin';
+  if (editing) {
+    UI.opt('Origin', V, key, ORIGINS);
+    UI.info(['They turn as one around their middle', 'Every object turns on the spot', 'They turn around the one you selected last', 'They turn around you'][V[key]]);
+    return;
+  }
+  const here = { get at() { return V[key] === 3 ? 0 : V[key]; }, set at(v) { V[key] = v; } };
+  UI.opt('Origin', here, 'at', ORIGINS.slice(0, 3));
+  UI.info(['They turn as one around their middle', 'Every object turns around its own middle', 'The one you selected last follows, the others turn around it'][here.at]);
+}
+function settleRows(h) {   // what happens when they are put down
+  const fresh = h.fresh, can = h.items.filter(x => x.physics), frozen = h.items.every(x => !x.physics || x.frozen);
+  const same = !can.length ? 'No physics here: always stays in place' : fresh ? 'The same setting as on the Objects page' : null;
+  UI.check(fresh ? 'Spawn Frozen' : 'Freeze', frozen, () => {
+    if (!can.length) { toast('No physics here: always stays in place'); return; }
+    const on = frozen ? 0 : 1;
+    can.forEach(x => { x.frozen = on; });
+    if (fresh) V['spawner.c:s_object_freeze'] = on;
+    toast(fresh ? (on ? 'On: new objects stay in place, even with physics' : 'Off: new objects with physics can be moved')
+      : on ? 'Frozen: stays where you put it' : 'Not frozen: can be moved once you put it down');
+  });
+  UI.info(same || 'Stays where you put it');
+  UI.check(fresh ? 'Trigger Physics On Spawn' : 'Trigger Physics', h.drop, () => {
+    h.drop = h.drop ? 0 : 1;
+    if (fresh) V['spawner.c:s_object_physics'] = h.drop;
+    toast(!h.drop ? (fresh ? 'Off: new objects are only placed on the ground' : 'Off: stays where you put it until something moves it')
+      : frozen ? (fresh ? 'On, but Spawn Frozen keeps new objects in place' : 'On, but Freeze keeps it in place')
+        : fresh ? 'On: new objects with physics drop at once, others stay in place' : 'On: falls when you put it down');
+  });
+  UI.info(same || 'Falls when you put it down');
+}
+override('placing_page', () => {
+  const h = S.hand;
+  UI.title('Place Objects');
+  if (!h) { UI.back(); return; }
+  const help = h.fresh ? 'X puts it down, O cancels' : 'X puts it down, O puts it back';
+  UI.subtitle(h.items.length === 1 ? h.items[0].name : `${h.items.length} objects`);
+  const step = (list, key) => +list[V[key]];
+  const change = (part, i, d) => { h[part][i] = +(h[part][i] + d).toFixed(3); if (h.remember) S.held[part][i] = h[part][i]; return false; };
+  UI.opt('Rotate Step', V, 'spawner.c:s_rotate_step', D.rotateSteps);
+  for (const i of [2, 0, 1]) {   // Z first: used the most
+    UI.adjust(`ROTATE ${'XYZ'[i]}`, h.turn[i], step(D.rotateSteps, 'spawner.c:s_rotate_step'), d => change('turn', i, d), false, () => putDown(false));
+    UI.info(help);
+  }
+  UI.separator();
+  UI.opt('Move Step', V, 'spawner.c:s_move_step', D.moveSteps);
+  for (const i of [0, 1, 2]) {
+    UI.adjust(`MOVE ${'XYZ'[i]}`, h.move[i], step(D.moveSteps, 'spawner.c:s_move_step'), d => change('move', i, d), false, () => putDown(false));
+    UI.info(V['placing.c:s_follow'] ? 'Away from the place in front of you, X puts it down' : 'Away from where you look, X puts it down');
+  }
+  UI.action('Reset Move And Rotate', () => { for (const part of [h, ...(h.remember ? [S.held] : [])]) { part.turn = [0, 0, 0]; part.move = [0, 0, 0]; } });
+  UI.separator();
+  UI.action('Put Down', () => putDown(false));
+  UI.action('Put Down And Take A Copy', () => putDown(true));
+  UI.info('For fences, chairs, a row of barrels...');
+  UI.separator();
+  settleRows(h);
+  UI.separator();
+  UI.opt('Follow', V, 'placing.c:s_follow', ['Where I Look', 'In Front Of Me']);
+  if (V['placing.c:s_follow'] === 1) UI.adjust('Distance', S.distance ?? 4, 0.5, d => { S.distance = Math.min(50, Math.max(1, (S.distance ?? 4) + d)); return false; });
+  if (h.items.length > 1) originRow(false);
+});
+P('placing_page').leave = () => {
+  const h = S.hand;
+  if (!h) return;
+  S.hand = null;
+  if (!h.fresh) h.items.forEach((x, i) => { x.frozen = h.froze[i]; });
+  if (h.fresh) S.spawned.object = S.spawned.object.filter(x => !h.items.includes(x));
+  toast(h.fresh ? 'Cancelled' : 'Put back');
+};
 
 wrap('model_group', i => {
   const grp = D.pedGroups[i];

@@ -9,7 +9,7 @@ const UI = (() => {
   const st = {
     stack: [], saved: [], remembered: new Map(), cursor: 0,
     items: [], title: 'ColtMenu', subtitle: '', marks: [], iconLegend: null, anim: 0, hotY: -1, hotFirst: -1,
-    first: 0, scrollPage: null, toast: null, position: 0 /* 0 right, 1 left */, toastPosition: 0,
+    first: 0, scrollPage: null, toast: null, open: null, back: false, position: 0 /* 0 right, 1 left */, toastPosition: 0,
   };
 
   // ---- item builders (mirror ui.h) ---------------------------------------
@@ -28,7 +28,9 @@ const UI = (() => {
     int(label, obj, key, lo, hi, step = 1) { push({ kind: 'int', label, obj, key, lo, hi, step }); },
     toggleOpt(label, obj, key, obj2, key2, opts) { push({ kind: 'toggleOpt', label, obj, key, obj2, key2, opts }); },
     opt(label, obj, key, opts, o = {}) { push({ kind: 'opt', label, obj, key, opts, counter: !!o.counter, apply: o.apply || null }); },
-    adjust(label, value, step, fn, intDisplay = false) { push({ kind: 'adjust', label, value, step, fn, intDisplay }); },
+    adjust(label, value, step, fn, intDisplay = false, apply = null) { push({ kind: 'adjust', label, value, step, fn, intDisplay, apply }); },
+    info(text) { const it = last(); if (it) it.info = text; },   // footer line while the row is selected
+    open(page) { st.open = page; }, back() { st.back = true; },  // both from the next frame on
     separator() { const it = last(); if (it) it.separator = true; },
     icon(dict, tex) { const it = last(); if (it) it.icon = img(`textures/${dict}/${tex}.png`); },
     iconLegend(text) { const it = last(); if (it && it.icon) st.iconLegend = { icon: it.icon, text }; },   // footer
@@ -162,7 +164,8 @@ const UI = (() => {
 
     const hasIcons = st.items.some(i => ready(i.icon));
     const labelX = textL + (hasIcons ? 0.022 : 0);
-    const helpH = L.helpH + (st.marks.length || st.iconLegend ? 0.023 : 0);
+    const infoH = st.items.some(i => i.info) ? 0.024 : 0;
+    const helpH = L.helpH + (st.marks.length || st.iconLegend ? 0.023 : 0) + infoH;
     const maxVisible = Math.floor((L.bottomY - bodyTop - L.bodyTopPad - L.bodyBottomPad - L.helpGap - helpH) / rowH);
     const visible = Math.min(n, maxVisible);
     const page = st.stack[st.stack.length - 1];
@@ -228,8 +231,11 @@ const UI = (() => {
     }
 
     const sel = st.items[st.cursor];
-    const scroller = isScroller(sel), helpY = bodyTop + bodyH + L.helpGap;
+    const scroller = isScroller(sel);
+    let helpY = bodyTop + bodyH + L.helpGap;
     sprite(ART.inkroller_1a, mx, helpY + helpH * 0.5, MW, helpH, 78, 25, 21, 255);
+    if (sel && sel.info) text(sel.info, textL, helpY + 0.003, 16, false, 'E8C77B', false, textR - textL);
+    helpY += infoH;
     const renamable = sel && sel.rename && !inactive(sel);
     const hint = renamable ? (sel.remove ? 'Square: delete    Triangle: rename' : 'Triangle: rename')
                            : scroller ? 'D-Pad Left / Right: change' : 'D-Pad Up / Down: navigate';
@@ -264,15 +270,22 @@ const UI = (() => {
   const isScroller = it => !inactive(it) && (it.kind === 'adjust' || it.kind === 'int' || it.kind === 'toggleOpt' ||
                             (it.kind === 'opt' && !(it.counter && it.opts.length === 0)));
 
+  function enterPage(page) {
+    st.saved.push(st.cursor); st.stack.push(page);
+    st.cursor = st.remembered.get(page) || 0; st.hotY = -1;
+  }
+  function leavePage() {
+    const page = st.stack[st.stack.length - 1];
+    if (st.stack.length === 1) return;       // the preview stays open: Main is as far back as it goes
+    st.remembered.set(page, st.cursor);
+    st.stack.pop(); st.cursor = st.saved.pop() || 0; st.hotY = -1;
+    if (page.leave) page.leave();
+  }
+
   function apply(ev) {
     const { up, down, left, right, accept, cancel, remove, rename, multiplier = 1 } = ev;
     const n = st.items.length;
-    if (cancel) {
-      if (st.stack.length === 1) return;     // the preview stays open: Main is as far back as it goes
-      st.remembered.set(st.stack[st.stack.length - 1], st.cursor);
-      st.stack.pop(); st.cursor = st.saved.pop() || 0; st.hotY = -1;
-      return;
-    }
+    if (cancel) { leavePage(); return; }
     if (n > 0) {
       if (st.cursor >= n) st.cursor = n - 1;
       if (up) st.cursor = (st.cursor + n - up % n) % n;
@@ -314,10 +327,10 @@ const UI = (() => {
         api.notify(it.label);
         it.fn();
       } else if (it.kind === 'submenu') {
-        st.saved.push(st.cursor); st.stack.push(it.page);
-        st.cursor = st.remembered.get(it.page) || 0; st.hotY = -1;
+        enterPage(it.page);
       } else if (it.kind === 'adjust') {
-        if (!it.intDisplay && it.fn && it.fn(it.step) !== false) it.value += it.step;
+        if (it.apply) it.apply();
+        else if (!it.intDisplay && it.fn && it.fn(it.step) !== false) it.value += it.step;
       } else if (it.kind === 'int') {
         it.obj[it.key] += it.step; if (it.obj[it.key] > it.hi) it.obj[it.key] = it.lo;
       } else if (it.kind === 'opt' && it.opts.length > 0) {
@@ -416,9 +429,12 @@ const UI = (() => {
 
   // ---- main loop ---------------------------------------------------------
   function build() {
+    if (st.back) { st.back = false; leavePage(); }
+    if (st.open) { const page = st.open; st.open = null; enterPage(page); }
     st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null;
     const page = st.stack[st.stack.length - 1];
     if (page) page();
+    if (st.cursor >= st.items.length) st.cursor = Math.max(0, st.items.length - 1);   // rows went away
   }
   function frame(now) {
     pollPad();
