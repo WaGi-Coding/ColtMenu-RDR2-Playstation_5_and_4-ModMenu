@@ -16,7 +16,8 @@ const UI = (() => {
     stack: [], saved: [], remembered: new Map(), cursor: 0,
     paths: [''],          // the rows that lead to each page of the stack ("Spawner > Peds"), null = no row did
     background: false,    // a page is made only for its rows (rowsOf): nothing else may happen
-    loose: false, shortcuts: null /* menu.js: Favorites and Hotkeys */, capture: null, wait: false,
+    loose: false, shortcuts: null /* menu.js: Favorites and Hotkeys */, search: null /* and what L3 does */, capture: null, wait: false,
+    noStars: false,       // a page of favorites, the star would be on every row
     items: [], title: 'ColtMenu', subtitle: '', marks: [], iconLegend: null, anim: 0, hotY: -1, hotFirst: -1,
     pager: null, listRows: new WeakMap() /* the row each page of a long list was left on */,
     first: 0, scrollPage: null, toast: null, open: null, back: false, position: 0 /* 0 right, 1 left */, toastPosition: 0,
@@ -59,6 +60,10 @@ const UI = (() => {
     setDisabled(off) { const it = last(); if (it) it.disabled = !!off; },
     name(text) { const it = last(); if (it) it.name = text; },           // fixed name of a row whose label changes
     shared(pages) { const it = last(); if (it) it.shared = pages; },     // titles of all pages with this setting
+    // The long lists of menu.js (LISTS): a row of one, or a "Model" row that stands on this name of one.
+    listed(list) { const it = last(); if (it) it.listed = list; },
+    setList(list, id) { const it = last(); if (it) { it.list = list; it.listId = id; } },
+    noStars() { if (!st.background) st.noStars = true; },
     looseRows() { st.loose = true; return st.background; },              // from here on rows come and go
     addRow(row) { st.items.push(row); },
     rowsOf, rowPath, rowName,
@@ -271,9 +276,11 @@ const UI = (() => {
     // a star on the favorites and a controller on the rows with a hotkey, left of everything else
     const short = st.shortcuts, marks = st.items.map(it => {
       const path = short && it.kind !== 'hotkey' && rowPath(it);
-      return { favorite: path && !it.path && short.has('favorite', it, path), hotkey: path && short.ready(it, path) };
+      return { favorite: !st.noStars && (it.list ? short.marked(it) : path && short.has('favorite', it, path)), hotkey: path && short.ready(it, path) };
     });
-    const controllerX = textL + (marks.some(m => m.favorite) ? 0.018 : 0);
+    // the star comes and goes with the model that is chosen, the texts must not move with it
+    const starred = marks.some(m => m.favorite) || (!st.noStars && st.items.some(it => it.list && it.kind === 'opt' && short.used(it.list)));
+    const controllerX = textL + (starred ? 0.018 : 0);
     const iconX = controllerX + (marks.some(m => m.hotkey) ? 0.020 : 0);
     const labelX = iconX + (hasIcons ? 0.022 : 0);
     const infoH = st.items.some(i => i.info) ? 0.024 : 0;
@@ -315,15 +322,16 @@ const UI = (() => {
       if (marks[i].favorite && ready(ART.favorite)) sprite(ART.favorite, textL + 0.006, cy, 0.0135, 0.024, 255, 255, 255, 255);
       if (marks[i].hotkey && ready(ART.controller)) sprite(ART.controller, controllerX + 0.007, cy, 0.0150, 0.0267, 232, 199, 123, 255);
       if (ready(it.icon)) sprite(it.icon, iconX + 0.008, cy, 0.016, 0.028, 255, 255, 255, 255);
-      let label = it.label, scroller = false;
-      if (it.kind === 'adjust') { label = it.intDisplay ? `${it.label}:  [ ${Math.round(it.value)} ]` : `${it.label}: [ ${it.value.toFixed(2)} ]`; scroller = true; }
-      else if (it.kind === 'int') { label = `${it.label}:  [ ${it.obj[it.key]}${it.pager ? ` / ${it.hi}` : ''} ]`; scroller = true; }
+      const name = it.origin ? `${it.label} (${it.origin})` : it.label;
+      let label = name, scroller = false;
+      if (it.kind === 'adjust') { label = it.intDisplay ? `${name}:  [ ${Math.round(it.value)} ]` : `${name}: [ ${it.value.toFixed(2)} ]`; scroller = true; }
+      else if (it.kind === 'int') { label = `${name}:  [ ${it.obj[it.key]}${it.pager ? ` / ${it.hi}` : ''} ]`; scroller = true; }
       else if (it.kind === 'opt') {
         const idx = it.obj[it.key], v = it.opts[idx] ?? '';
-        if (it.counter && it.opts.length === 0) label = `${it.label}: [NONE]`;
-        else { label = it.counter ? `${it.label}: [${idx + 1}/${it.opts.length}] [ ${v} ]` : `${it.label}:  [ ${v} ]`; scroller = true; }
+        if (it.counter && it.opts.length === 0) label = `${name}: [NONE]`;
+        else { label = it.counter ? `${name}: [${idx + 1}/${it.opts.length}] [ ${v} ]` : `${name}:  [ ${v} ]`; scroller = true; }
       }
-      else if (it.kind === 'toggleOpt') label = `${it.label}:  [ ${it.change ? it.value : it.opts[it.obj2[it.key2] | 0] ?? ''} ]`;
+      else if (it.kind === 'toggleOpt') label = `${name}:  [ ${it.change ? it.value : it.opts[it.obj2[it.key2] | 0] ?? ''} ]`;
       const end = it.kind === 'hotkey' ? textR - BUTTON_SPACE * it.slots - 0.004 : it.kind === 'toggleOpt' ? textR - 0.052
         : scroller ? textR - 0.03 : it.kind === 'action' ? textR + 0.01 : textR - 0.015;
       if (it.kind === 'hotkey')
@@ -358,6 +366,7 @@ const UI = (() => {
     key(KEY.UpDown, 'navigate');             // first line: moving around
     if (scroller) key(KEY.LeftRight, 'change');
     if (st.pager) key(KEY.L1 + KEY.R1, 'page');
+    if (st.search) key(KEY.L3, 'search');
     text(sel.hint || keys.join('    '), textL, helpY + 0.005, 16, false, 'E2CDAA', false, textR - textL);
     keys.length = 0;                         // second line: what the buttons do here
     if (usable) key(KEY.Cross, sel.xText || (sel.kind === 'toggleOpt' ? 'on / off' : scroller ? (sel.apply ? 'apply' : 'next value') : 'select'));
@@ -365,10 +374,11 @@ const UI = (() => {
     if (sel.edit) key(KEY.Square, 'edit');
     if (usable && sel.remove) key(KEY.Square, sel.rename ? 'delete' : 'remove');
     if (usable && sel.rename) key(KEY.Triangle, 'rename');
+    if (sel.list) key(KEY.Square, short.marked(sel) ? 'unfavorite' : 'favorite');
     const path = short && rowPath(sel);
     if (path && short.allowed(sel, 'favorite')) key(KEY.Square, short.has('favorite', sel, path) ? 'unfavorite' : 'favorite');
     if (path && short.allowed(sel, 'hotkey')) key(KEY.Triangle, short.has('hotkey', sel, path) ? 'edit hotkey' : 'hotkey');
-    if (sel.path) key(KEY.R3, 'show in menu');
+    if (sel.path || sel.show) key(KEY.R3, 'show in menu');
     text(sel.keys || keys.join('    '), textL, helpY + 0.031, 16, false, 'E2CDAA', false, textR - textL);
     helpY += 0.007;
     let legendX = textL;   // what the icon and, in the game, the arrow colors mean
@@ -418,7 +428,7 @@ const UI = (() => {
     return at >= 0;
   }
 
-  // R3 on a favorite or hotkey: its page with that row selected. Back leads to where it was pressed.
+  // R3 on a favorite, a hotkey or a search result: its page with that row selected. Back leads to where it was pressed.
   function goTo(page, path, row) {
     const before = path.split(' > ').slice(0, -1).join(' > ');
     if (backTo(page)) st.paths[st.paths.length - 1] = before;
@@ -455,6 +465,7 @@ const UI = (() => {
 
   function apply(ev) {
     if (ev.L1 || ev.R1) { if (st.pager) turnPage(ev.R1 ? 1 : -1, !ev.multiplier); return; }
+    if (ev.L3) { if (st.search) st.search(); return; }
     const { up, down, left, right, accept, cancel, remove, rename, R3, multiplier = 1 } = ev;
     const n = st.items.length;
     if (cancel) { leavePage(); return; }
@@ -485,8 +496,9 @@ const UI = (() => {
         if (it.onChange) it.onChange();
       }
     }
-    if (R3) { if (it && it.path) st.shortcuts.go(it); return; }
+    if (R3) { if (it && it.path) st.shortcuts.go(it); else if (it && it.show) it.show(); return; }
     if (remove && it && it.edit) { it.edit(); return; }
+    if (remove && it && it.list) { st.shortcuts.mark(it); return; }
     if (remove && it && it.remove && !inactive(it)) {
       if (typeof it.remove === 'function') it.remove(); else api.notify(`${it.label}: removed`);
     }
@@ -594,7 +606,7 @@ const UI = (() => {
   }
 
   const DIRS = ['up', 'down', 'left', 'right'];
-  // L1 and R1 turn pages, the rest only matters while a hotkey is set (the browser's numbers for them); the names of the others.
+  // L1 and R1 turn pages, L3 searches, R3 shows a row in the menu, the rest only matters while a hotkey is set (the browser's numbers for them); the names of the others.
   const EXTRA = [[4, 'L1'], [5, 'R1'], [6, 'L2'], [7, 'R2'], [10, 'L3'], [11, 'R3'], [17, 'Touchpad']];
   const NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', accept: 'Cross', cancel: 'Circle', remove: 'Square', rename: 'Triangle' };
   const anyHeld = () => held.key.size + held.pad.size + held.touch.size > 0;
@@ -651,7 +663,7 @@ const UI = (() => {
     if (st.back) { st.back = false; leavePage(); }
     if (st.open) { const page = st.open; st.open = null; if (!backTo(page)) enterPage(page); }
     st.loose = false;
-    st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null; st.pager = null;
+    st.items = []; st.title = 'ColtMenu'; st.subtitle = ''; st.marks = []; st.iconLegend = null; st.pager = null; st.noStars = false;
     const page = st.stack[st.stack.length - 1];
     if (page) page();
     if (st.cursor >= st.items.length) st.cursor = Math.max(0, st.items.length - 1);   // rows went away

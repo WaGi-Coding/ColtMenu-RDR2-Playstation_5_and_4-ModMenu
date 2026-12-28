@@ -49,6 +49,9 @@ const S = {
   // the buttons that open the menu: `on` works, the rest is what the row shows
   menuKeys: { name: 'Open Menu', path: 'Open Menu', menu: true, slots: 2, buttons: ['R3', 'Right', null, null], on: ['R3', 'Right'] },
   keptShortcuts: null, unsaved: false,   // what Save Config wrote; changed since then
+  // favorites of the long lists (LISTS): an entry with its list, or { list, id, name, from } for a name of one
+  picks: [], keptPicks: [], pickPage: {},
+  search: null, found: [],               // the last search, and the rows of the menu on the page of results
   gender: 0, shownGender: 0, genderOf: null,
   camera: { view: -1, target: 0, before: false, points: [], numbers: D.cameraViews.map(v => ({ distance: v.distance, height: v.height })) },
 };
@@ -76,8 +79,13 @@ const ACTIONS = {
   wagon_action: () => toast('No wagon: drive or spawn one first'),
   money_add: () => toast(`Added ${D.money[V.g_cfg_money_idx] ?? ''}`),
   money_remove: () => toast(`Removed ${D.money[V.g_cfg_money_idx] ?? ''}`),
+  online_weapons_give_all: () => {
+    const count = D.onlineWeapons.flat().length;
+    V.g_online_weapons = 1;
+    toast(`${count} of ${count} Online weapons given`);
+  },
   teleport_waypoint: () => toast('No waypoint set'),
-  stop_emote: () => toast('Emote stopped'),
+  anim_stop_emote: () => toast('Emote stopped'),
   lens_reset: () => Object.assign(V, { 'camera.c:s_fov': 50, 'camera.c:s_roll': 0, 'camera.c:s_dof': 0, 'camera.c:s_shake': 0, 'camera.c:s_blur': 0 }),
   effects_off: () => { effectsOff(); toast('All filters and effects are off'); },
   everything_off: () => {
@@ -99,10 +107,12 @@ override('settings_page', () => {
   UI.submenu('Hotkeys', P('hotkeys_page')); UI.icon('Social_Club', 'disconnected_controller_icon');
   UI.separator();
   const copy = list => list.map(e => ({ ...makeEntry(e.path), slots: e.slots, buttons: [...e.buttons] }));
+  const copyPicks = picks => picks.map(p => (p.path ? { ...makeEntry(p.path), list: p.list } : { ...p }));
   const copySets = sets => sets.map(s => ({ name: s.name, members: s.members.map(x => ({ e: makeEntry(x.e.path), value: x.value })) }));
   UI.action('Save Config', () => {
     S.keptShortcuts = [copy(S.favorites), copy(S.hotkeys)];
     S.keptSets = copySets(S.sets);
+    S.keptPicks = copyPicks(S.picks);
     S.keptMenuKeys = [...S.menuKeys.on];
     S.unsaved = false;
     toast('Saved config');
@@ -111,6 +121,7 @@ override('settings_page', () => {
     if (S.keptShortcuts) {
       [S.favorites, S.hotkeys] = S.keptShortcuts.map(copy);
       S.sets = copySets(S.keptSets);
+      S.picks = copyPicks(S.keptPicks);
       setMenuKeys(S.keptMenuKeys);
       S.unsaved = false;
     }
@@ -218,23 +229,51 @@ const makeEntry = path => ({ path, name: lastPart(path), row: null, from: null, 
 const findEntry = (list, it, path) => entries(list).findIndex(e => e.path === path ||
   (e.row && it.shared && e.row.shared && it.obj && it.obj === e.row.obj && it.key === e.row.key));
 
+// ---- favorites of the long lists ----
+const pickOfRow = (it, path) => S.picks.findIndex(p => p.path && p.path === (it.listed ? path : it.path) && (!it.listed || p.list === it.listed));
+const pickOfName = it => S.picks.findIndex(p => p.list === it.list && p.id === it.listId);
+function dropPick(i) {
+  toast(`${S.picks[i].name} is no favorite any more`);
+  S.picks.splice(i, 1);
+  S.unsaved = true;
+}
+function addPick(pick) {
+  if (S.picks.length === 300) { toast('300 are marked in all lists, remove one first'); return; }
+  if (pick.path && !refresh(pick)) { toast('Not possible with this one'); return; }
+  S.picks.push(pick);
+  S.unsaved = true;
+  toast(`${pick.name} added to ${LISTS[pick.list].favorites}`);
+}
+
+// Opens the page of a row with that row selected.
+function goToRow(from, path) {
+  const nth = +(/##(\d+)$/.exec(path)?.[1] ?? 1), rows = UI.rowsOf(from), name = lastPart(path);
+  UI.goTo(from, path, rows.indexOf(rows.filter(x => !x.loose && UI.rowName(x) === name)[nth - 1]));
+}
+
 UI.state.shortcuts = {
   allowed(it, list) {
     if (it.kind === 'hotkey') return false;
     if (it.edit) return list === 'hotkey'; // a set
-    if (it.path) return true;              // a favorite
+    if (it.list && list === 'favorite') return false;   // it has its own
+    if (it.path && it.kind === 'action' && !it.fn) return this.has(list, it, it.path);   // gone: only to take it out
     if (it.loose || it.remove || it.rename || it.kind === 'adjust' || (it.kind === 'action' && !it.fn)) return false;
     if (it.pager) return false;
     return list !== 'favorite' || it.page !== P('favorites_page');
   },
-  go(it) {                                 // R3 on a favorite or hotkey
-    const e = [...S.favorites, ...S.hotkeys].find(x => x.path === it.path);
+  go(it) {                                 // R3 on a favorite, a hotkey or a search result
+    const e = [...S.favorites, ...S.hotkeys, ...S.picks, ...S.found].find(x => x.path === it.path);
     if (!e || !refresh(e)) { toast('Not available right now'); return; }
     if (e.pager) e.pager.obj[e.pager.key] = e.pager.value;
-    const nth = +(/##(\d+)$/.exec(e.path)?.[1] ?? 1), rows = UI.rowsOf(e.from);
-    UI.goTo(e.from, e.path, rows.indexOf(rows.filter(x => !x.loose && UI.rowName(x) === e.name)[nth - 1]));
+    goToRow(e.from, e.path);
   },
-  has: (list, it, path) => findEntry(list, it, path) >= 0,
+  has: (list, it, path) => findEntry(list, it, path) >= 0 || (list === 'favorite' && pickOfRow(it, path) >= 0),
+  used: list => S.picks.some(p => p.list === list),
+  marked: it => pickOfName(it) >= 0,
+  mark(it) {                               // Square on a name of a long list
+    const i = pickOfName(it), [from, labels] = LISTS[it.list].names()[Math.floor(it.listId / LIST_IDS)];
+    if (i >= 0) dropPick(i); else addPick({ list: it.list, id: it.listId, name: labels[it.listId % LIST_IDS], from });
+  },
   ready(it, path) {
     const e = path && S.hotkeys[findEntry('hotkey', it, path)];
     return !!e && complete(e.buttons, e.slots);
@@ -243,6 +282,11 @@ UI.state.shortcuts = {
     const i = findEntry(list, it, path), all = entries(list);
     if (i >= 0 && list === 'hotkey') { S.jump = i; UI.open(P('hotkeys_page')); return; }
     if (i >= 0) { toast(`${toldName(all[i])} is no favorite any more`); all.splice(i, 1); S.unsaved = true; return; }
+    if (list === 'favorite') {             // of the long lists
+      const at = pickOfRow(it, path);
+      if (at >= 0) { dropPick(at); return; }
+      if (it.listed) { addPick({ ...makeEntry(path), list: it.listed }); return; }
+    }
     if (all.length === 64) { toast(`${list === 'favorite' ? 'Favorites' : 'Hotkeys'} are full, remove one first`); return; }
     const e = makeEntry(path);
     if (!refresh(e)) { toast('Not possible with this one'); return; }
@@ -311,8 +355,10 @@ function memberRows(set) {
     UI.xText(m ? 'take out' : 'add');
     UI.info(originText(e));
   };
-  if (set.fresh) UI.state.cursor = 0;
-  set.fresh = false;
+  if (set.fresh && !UI.state.background) {
+    UI.state.cursor = 0;
+    set.fresh = false;
+  }
   for (const e of S.favorites) {
     refresh(e);
     const m = set.members.find(x => x.e.path === e.path);
@@ -378,6 +424,7 @@ override('edit_page', () => {
 
 override('favorites_page', () => {
   UI.title('Favorites');
+  UI.noStars();
   for (const set of S.sets) {
     if (!UI.state.background) set.members.forEach(m => refresh(m.e));
     const switches = switchesOf(set), on = switches.filter(m => isOn(m.e.row)).length, all = on === switches.length;
@@ -516,6 +563,190 @@ function hotkeyRow(e) {
   });
 }
 
+// ---- the long lists (src/lists.h) and the search (src/search.c) ----------------
+// The search with L3 and the main Favorites leave these out, each has a search and favorites of its own: the
+// first two rows of its page (LIST). What is in one are rows of the menu (UI.listed), from this page on, or
+// only names like those a "Model" row goes through (UI.setList), or both.
+const LIST_IDS = 4096;                   // id of a name: group * LIST_IDS + number in it
+const pedNames = () => D.pedGroups.map(g => [g.name, g.labels]);
+function choosePed(id) {
+  const group = Math.floor(id / LIST_IDS);
+  S.pedModel[group] = id % LIST_IDS;
+  return group;
+}
+const changeModel = group => toast(`Model: ${D.pedGroups[group].labels[S.pedModel[group]]}`);
+const MODEL_PAGES = ['models_story', 'models_horses', 'models_animals', 'models_unique', 'models_townsfolk', 'models_multiplayer', 'models_other', 'models_protagonists'];
+const LISTS = {
+  objects: { favorites: 'Favorite Objects', search: 'Search Objects', page: 'objects_menu', path: 'Spawner > Objects', look: () => arrows('object') },
+  peds: {
+    favorites: 'Favorite Peds', search: 'Search Peds', page: 'legendary_animals', path: 'Spawner > Peds > Legendary Animals', look: () => arrows('ped'),
+    names: pedNames, xText: 'spawn',
+    use(id) { S.pedGroup = choosePed(id); spawn('ped', D.pedGroups[S.pedGroup].labels[S.pedModel[S.pedGroup]]); },
+    show(id) { S.pedGroup = choosePed(id); goToRow(P('ped_menu'), 'Spawner > Peds > Model'); },
+  },
+  wagons: {
+    favorites: 'Favorite Wagons & Boats', search: 'Search Wagons & Boats', look: () => arrows('wagon'),
+    names: () => [['Wagons & Boats', D.wagons]], xText: 'spawn',
+    use(id) { V['spawner.c:s_wagon'] = id; spawn('wagon', D.wagons[id]); },
+    show(id) { V['spawner.c:s_wagon'] = id; goToRow(P('wagon_menu'), 'Spawner > Wagons & Boats > Model'); },
+  },
+  models: {
+    favorites: 'Favorite Models', search: 'Search Models', names: pedNames, xText: 'change model',
+    use: id => changeModel(choosePed(id)),
+    show(id) { const group = choosePed(id); goToRow(P(MODEL_PAGES[group]), `Model Changer > ${D.pedGroups[group].name} > Model`); },
+  },
+  items: { favorites: 'Favorite Items', search: 'Search Items', page: 'inventory_menu', path: 'Inventory' },
+  speech: { favorites: 'Favorite Speech', search: 'Search Speech', page: 'speech_menu', path: 'Speech' },
+};
+
+function LIST(key) {
+  const l = LISTS[key];
+  UI.submenu(l.favorites, favoritesOf(key));
+  UI.info(`Everything you marked with ${KEY.Square}`);
+  UI.action(l.search, () => ask(key));
+  UI.xText('search');
+  UI.info('Type a part of the name');
+  UI.separator();
+}
+
+function nameRow(key, id, label, from, origin = null) {
+  const l = LISTS[key];
+  UI.addRow({ kind: 'action', label, fn: () => l.use(id), xText: l.xText, show: () => l.show(id), list: key, listId: id, origin });
+  UI.info(`From: ${from}`);
+}
+const entryRow = (e, origin = null) => {
+  UI.addRow(e.row ? { ...e.row, origin } : { kind: 'action', label: e.name, path: e.path, fn: null, disabled: true, origin });
+  UI.info(originText(e));
+};
+
+const favoritesOf = key => page('favorites of ' + key, () => {
+  const l = LISTS[key], all = S.picks.filter(p => p.list === key), pages = Math.ceil(all.length / D.foundRows);
+  UI.title(l.favorites);
+  UI.noStars();
+  if (S.unsaved) UI.subtitle(UNSAVED);
+  if (!all.length) {
+    UI.text('Nothing here yet');
+    UI.info(`Press ${KEY.Square} on ${l.names ? 'a Model row or a search result' : 'a row of the lists'} to add it`);
+    return;
+  }
+  S.pickPage[key] = Math.max(1, Math.min(pages, S.pickPage[key] ?? 1));
+  UI.pages(S.pickPage, key, pages);
+  for (const p of all.slice((S.pickPage[key] - 1) * D.foundRows, S.pickPage[key] * D.foundRows)) {
+    if (!p.path) nameRow(key, p.id, p.name, p.from);
+    else if (UI.state.background) UI.addRow({ kind: 'action', label: p.name, loose: true });   // only keeps its place
+    else { refresh(p); entryRow(p); }
+  }
+  if (l.look && !UI.state.background) l.look();
+});
+
+// Small letters and digits, one space between the words. "No-Clip" and "Noclip" become the same.
+const fold = text => text.toLowerCase().replace(/['\u2018\u2019.-]/g, '').replace(/[^a-z0-9\u0080-\uffff]+/g, ' ').trim();
+const EXACT = 1, BEGINS = 2, WORD_STARTS = 3, CONTAINS = 4, WITH_PATH = 5, HAS_VALUE = 6;   // the best ones come first
+function comparer(text) {
+  const words = text.split(' ').slice(0, 8), starts = (name, word) => (' ' + name).includes(' ' + word);
+  const allStart = name => words.every(w => starts(name, w));
+  // "godmode" is in "god mode": the same letters from the start of a word on, whatever the spaces
+  const runs = name => name.split(' ').some((_, i, all) => all.slice(i).join('').startsWith(text.replaceAll(' ', '')));
+  return {
+    rank(label, path) {
+      const name = fold(label), way = fold(path);
+      if (name.startsWith(text)) return name === text ? EXACT : BEGINS;
+      if (allStart(name)) return WORD_STARTS;
+      if (words.every(w => (w.length > 1 ? name.includes(w) : starts(name, w))) || runs(name)) return CONTAINS;
+      const inName = words.filter(w => starts(name, w)).length;   // at least one word has to be in the name itself
+      return inName && words.every(w => starts(name, w) || starts(way, w)) ? WITH_PATH : 0;
+    },
+    value: row => (row.opts && !row.list && text.length > 2 ? row.opts.find(o => allStart(fold(o))) : undefined),
+  };
+}
+
+function ask(scope) {                    // null = the whole menu
+  UI.state.toast = null;
+  const typed = window.prompt(scope ? LISTS[scope].search : 'Search the menu', '');
+  if (typed === null) toast('Search cancelled'); else search(scope, typed.trim().slice(0, 40));
+}
+UI.state.search = () => ask(UI.state.stack.at(-1) === P('search_page') ? S.search.scope : null);   // on the results: the same again
+
+function search(scope, typed) {
+  const l = LISTS[scope], text = fold(typed), fits = comparer(text), hits = [], shared = [];
+  if (!text) { toast('Nothing to search for'); return; }
+  const take = (place, rows, number) => rows.forEach((it, i) => {
+    if (it.loose || it.pager || it.kind === 'hotkey' || (it.kind === 'action' && !it.fn)) return;
+    const nth = rows.slice(0, i + 1).filter(x => !x.loose && UI.rowName(x) === UI.rowName(it)).length;
+    const name = UI.rowName(it) + (nth > 1 ? `##${nth}` : ''), path = (place.path ? place.path + ' > ' : '') + name;
+    if (it.kind === 'submenu' && !places.some(p => p.page === it.page)) places.push({ page: it.page, path });
+    if (scope && it.listed !== scope) return;
+    const rank = fits.rank(UI.rowName(it), place.path), value = rank || scope ? undefined : fits.value(it);
+    if (!rank && value === undefined) return;
+    if (it.shared && it.obj) {           // the same setting is on several pages
+      if (shared.some(x => x.obj === it.obj && x.key === it.key)) return;
+      shared.push(it);
+    }
+    hits.push({ name, path, place, number, rank: rank || HAS_VALUE, value });
+  });
+  for (const [group, [title, labels]] of (l?.names?.() ?? []).entries())
+    labels.forEach((name, i) => { const rank = fits.rank(name, title); if (rank) hits.push({ name, id: group * LIST_IDS + i, title, rank }); });
+  const places = !l ? [{ page: P(window.COLT_ROOT), path: '' }] : l.page ? [{ page: P(l.page), path: l.path }] : [];
+  for (const place of places) {          // grows on the way
+    const rows = UI.rowsOf(place.page), pager = rows.find(x => x.pager);
+    if (!scope && rows.some(x => x.listed || (x.list && x.kind === 'action'))) continue;   // a part of a long list
+    if (!pager) { take(place, rows); continue; }
+    const was = pager.obj[pager.key];
+    place.pager = pager;
+    for (let n = pager.lo; n <= pager.hi; n++) {
+      pager.obj[pager.key] = n;
+      take(place, UI.rowsOf(place.page), n);
+    }
+    pager.obj[pager.key] = was;
+  }
+  hits.sort((a, b) => a.rank - b.rank);
+  S.search = { scope, typed, hits, page: 1, filled: 0, fresh: true };
+  UI.open(P('search_page'));
+}
+
+// Where it is from, if another one on this page has the same name: "Player", or "Peds > Actions" if that is not enough.
+function originOf(hit, shown) {
+  const same = shown.filter(x => x !== hit && x.path && x.name === hit.name), from = hit.place.path.split(' > ');
+  const more = same.some(x => x.place.path.split(' > ').at(-1) === from.at(-1));
+  return same.length ? from.slice(more ? -2 : -1).join(' > ') || 'Main Menu' : null;
+}
+
+override('search_page', () => {
+  const s = S.search, l = LISTS[s?.scope];
+  UI.title(l ? l.search : 'Search');
+  if (!s) return;
+  const rows = D.foundRows, pages = Math.ceil(s.hits.length / rows), first = (s.page - 1) * rows, shown = s.hits.slice(first, first + rows);
+  UI.subtitle(`"${s.typed}": ${s.hits.length} found`);
+  if (s.fresh) UI.state.cursor = pages > 1 ? 1 : 0;   // the first one, below the Page row
+  s.fresh = false;
+  if (!s.hits.length) {
+    UI.text('Nothing found');
+    if (l) return;
+    UI.info('Objects, peds and the other long lists are searched on their own');
+    UI.separator();
+    for (const key in LISTS) {
+      UI.action(LISTS[key].search, () => { UI.state.toast = null; search(key, s.typed); });
+      UI.xText('search there');
+      UI.info(`Looks for "${s.typed}" there`);
+    }
+    return;
+  }
+  UI.pages(s, 'page', pages);
+  if (s.filled !== s.page) {
+    S.found = shown.filter(h => h.path).map(h => ({ ...makeEntry(h.path), from: h.place.page, hit: h,
+      pager: h.number ? { obj: h.place.pager.obj, key: h.place.pager.key, value: h.number } : null }));
+    s.filled = s.page;
+  }
+  for (const h of shown) {
+    if (!h.path) { nameRow(s.scope, h.id, h.name, h.title, shown.some(x => x.title && x.title !== h.title && x.name === h.name) ? h.title : null); continue; }
+    const e = S.found.find(x => x.hit === h);
+    refresh(e);
+    entryRow(e, originOf(h, shown));
+    if (h.value !== undefined) UI.info(`${originText(e)}  |  has ${h.value}`);
+  }
+  if (l?.look) l.look();
+});
+
 // ---- Inventory ---------------------------------------------------------------
 function addOwned(name, count) {
   const o = S.owned.find(x => x.name === name);
@@ -524,6 +755,7 @@ function addOwned(name, count) {
 
 override('manage_inventory', () => {
   UI.title('Manage Inventory');
+  if (UI.looseRows()) return;
   if (!S.owned.length) { UI.subtitle('No listed items in your satchel'); return; }
   const rows = D.pageRows, pages = Math.ceil(S.owned.length / rows);
   if (S.ownedPage < 1 || S.ownedPage > pages) S.ownedPage = 1;
@@ -560,16 +792,42 @@ function inventoryCategory(cat) {
     };
     if (item.graded) UI.opt(item.label, S.grade[cat], i, D.gradeLabels, { apply: give });
     else UI.action(item.label, give);
+    UI.listed('items');
   });
 }
 
 override('inventory_menu', () => {
   UI.title('Inventory');
+  LIST('items');
   UI.submenu('Manage Inventory', P('manage_inventory'));
   UI.toggle('Infinite Consumables', V, 'inventory.c:s_infinite');
   UI.int('Amount', V, 'inventory.c:s_amount', 1, 99, 1);
   UI.separator();
   D.inventory.forEach((c, i) => UI.submenu(c.name, page('inv' + i, () => inventoryCategory(i))));
+});
+
+// ---- Weapons -----------------------------------------------------------------
+wrap('show_weapons', (title, kind) => {
+  UI.title(title);
+  for (const n of D.weapons[kind]) UI.action(n, () => toast('Weapon given'));
+});
+override('online_page', () => {
+  UI.title('Online Weapons');
+  UI.toggle('Use Online Weapons', V, 'g_online_weapons');
+  UI.info(V.g_online_weapons ? 'Kept in your save. Off: gone after a restart' : 'Kept in your save. Giving a weapon turns it on');
+  UI.action('Give All Online Weapons', A('online_weapons_give_all'));
+  UI.separator();
+  UI.submenu('Revolvers', P('online_revolvers_page'));
+  UI.submenu('Rifles', P('online_rifles_page'));
+  UI.submenu('Bows', P('online_bows_page'));
+  UI.submenu('Thrown Weapons', P('online_thrown_page'));
+  UI.submenu('Melee Weapons', P('online_melee_page'));
+  UI.submenu('Tools', P('online_tools_page'));
+});
+// Giving one switches them on, in the game they are loaded first.
+wrap('show_online', (title, kind) => {
+  UI.title(title);
+  for (const n of D.onlineWeapons[kind]) UI.action(n, () => { V.g_online_weapons = 1; toast(`${n} given`); });
 });
 
 // ---- Teleport ----------------------------------------------------------------
@@ -642,7 +900,7 @@ function spawnedList(kind, title, submenu, page) {
     UI.action('Delete All Listed', () => { S.spawned[kind] = []; toast('Spawned entities deleted'); }, list.length > 0);
     UI.separator();
     if (UI.looseRows()) return;
-    if (!list.length) { UI.action('Nothing spawned', null, false); return; }
+    if (!list.length) { UI.text('Nothing spawned'); UI.setDisabled(true); return; }
     const order = (a, b) => (S.spawnedSort[kind] && a.dist - b.dist) || b.id - a.id;   // else newest first
     const rows = D.spawnedPageRows, pages = Math.ceil(list.length / rows);
     S.spawnedPage[kind] = Math.min(Math.max(S.spawnedPage[kind], 1), pages);
@@ -672,7 +930,8 @@ override('spawned_wagons', () => {
 override('wagon_menu', () => {
   UI.title('Wagons & Boats');
   arrows('wagon');
-  UI.opt('Model', V, 'spawner.c:s_wagon', D.wagons, { counter: true });
+  LIST('wagons');
+  UI.opt('Model', V, 'spawner.c:s_wagon', D.wagons, { counter: true }); UI.setList('wagons', V['spawner.c:s_wagon']);
   UI.action('Spawn', () => spawn('wagon', D.wagons[V['spawner.c:s_wagon']]));
   UI.separator();
   UI.submenu('Spawned Wagons', P('spawned_wagons'));
@@ -694,7 +953,7 @@ override('edit_objects', () => {
   UI.title('Edit Objects');
   arrows('object', true);
   targetLine('object');
-  if (!t.length) { UI.action('Nothing spawned', null, false); return; }
+  if (!t.length) { UI.text('Nothing spawned'); UI.setDisabled(true); return; }
   const key = t.map(x => x.id).join();
   if (S.moved.key !== key) S.moved = { key, by: [0, 0, 0, 0, 0, 0] };
   const origin = V['placing.c:s_origin'];
@@ -870,8 +1129,10 @@ override('ped_menu', () => {
   const group = D.pedGroups[S.pedGroup];
   UI.title('Peds');
   arrows('ped');
+  LIST('peds');
   UI.opt('Group', S, 'pedGroup', D.pedGroups.map(g => g.name), { counter: true });
   UI.opt('Model', S.pedModel, S.pedGroup, group.labels, { counter: true });
+  UI.setList('peds', S.pedGroup * LIST_IDS + S.pedModel[S.pedGroup]);
   genderRow(S.pedGroup);
   UI.toggle('Spawn As Enemy', V, 'spawner.c:s_enemy');
   UI.toggle('Freeze In Place', V, 'spawner.c:s_freeze');
@@ -884,7 +1145,7 @@ override('ped_menu', () => {
 override('legendary_animals', () => {
   UI.title('Legendary Animals');
   arrows('ped');
-  for (const l of D.legendaries) UI.action(l, () => spawn('ped', l));
+  for (const l of D.legendaries) { UI.action(l, () => spawn('ped', l)); UI.listed('peds'); }
 });
 
 function objectCategory(cat) {
@@ -900,7 +1161,7 @@ function objectCategory(cat) {
     const first = (S.objectPage[cat] - 1) * rows;
     for (const l of c.labels.slice(first, first + rows)) {
       const physics = hasPhysics(c.name, l);
-      UI.action(l, () => spawn('object', l, physics));
+      UI.action(l, () => spawn('object', l, physics)); UI.listed('objects');
       if (V['spawner.c:s_by_hand']) UI.info('Follows where you look, X: turn it and put it down');
       if (physics) physicsIcon(true);
     }
@@ -910,6 +1171,7 @@ function objectCategory(cat) {
 override('objects_menu', () => {
   UI.title('Objects');
   arrows('object');
+  LIST('objects');
   UI.check('Place By Hand', V['spawner.c:s_by_hand'], () => {
     const on = V['spawner.c:s_by_hand'] = V['spawner.c:s_by_hand'] ? 0 : 1;
     toast(on ? 'On: the object under the cursor follows where you look, X takes it' : 'Off: new objects are put down in front of you');
@@ -1040,9 +1302,9 @@ P('placing_page').leave = () => {
 wrap('model_group', i => {
   const grp = D.pedGroups[i];
   UI.title(grp.name);
-  UI.opt('Model', S.pedModel, i, grp.labels, { counter: true });
+  UI.opt('Model', S.pedModel, i, grp.labels, { counter: true }); UI.setList('models', i * LIST_IDS + S.pedModel[i]);
   genderRow(i);
-  UI.action('Change Model', () => toast(`Model: ${grp.labels[S.pedModel[i]]}`));
+  UI.action('Change Model', () => changeModel(i));
 });
 
 // ---- Animations --------------------------------------------------------------
@@ -1068,6 +1330,17 @@ wrap('emote_page', cat => {
   UI.title(c.name);
   for (const e of c.items) { UI.action(e.label); UI.icon('multiwheel_emotes', e.icon); }
 });
+wrap('online_emote_rows', (title, type) => {
+  UI.title(title);
+  for (const e of D.onlineEmotes[type]) { UI.action(e.label); UI.icon('multiwheel_emotes', e.icon); }
+});
+override('gun_spinning_page', () => {
+  UI.title('Gun Spinning');
+  UI.action('Stop Emote', A('anim_stop_emote'));
+  UI.info('Draw a revolver or a pistol first, he spins it until you stop');
+  UI.separator();
+  for (const n of D.gunTricks) { UI.action(n); UI.icon('multiwheel_emotes', 'emote_gunspin_single'); }
+});
 
 // ---- Speech ------------------------------------------------------------------
 function speechCategory(cat) {
@@ -1080,13 +1353,14 @@ function speechCategory(cat) {
       UI.pages(S.speechPage, cat, pages);
     } else UI.subtitle(`${c.lines.length} lines`);
     const first = (S.speechPage[cat] - 1) * rows;
-    for (const l of c.lines.slice(first, first + rows)) UI.action(l, () => { S.lastSpeech = l; });
+    for (const l of c.lines.slice(first, first + rows)) { UI.action(l, () => { S.lastSpeech = l; }); UI.listed('speech'); }
   });
 }
 
 override('speech_menu', () => {
   UI.title('Speech');
   if (S.lastSpeech) UI.subtitle(`${V['speech.c:s_loop'] ? 'Looping' : 'Last'}: ${S.lastSpeech}`);
+  LIST('speech');
   UI.action('Stop Speech', () => { S.lastSpeech = null; });
   UI.toggle('Loop Speech', V, 'speech.c:s_loop');
   UI.opt('Style', V, 'speech.c:s_style', D.speechStyles);
@@ -1248,7 +1522,7 @@ override('inspector_menu', () => {
   UI.action('Deselect All', () => S.selected.clear(), S.selected.size > 0);
   UI.separator();
   if (UI.looseRows()) return;
-  if (!rows.length) { UI.action('No peds in range', null, false); return; }
+  if (!rows.length) { UI.text('No peds in range'); UI.setDisabled(true); return; }
   const hover = rows[UI.cursorRow()], others = rows.some(r => r !== hover && (S.applyAll || S.selected.has(r[0])));
   UI.marks([...(hover ? [0] : []), ...(others ? [2] : [])]);
   for (const [m, name] of rows)
