@@ -113,9 +113,10 @@ Tested on PS4 FW 12.00 (CUSA08519, v1.32)
 | L1 / R1            | Previous / next page of a long list. Every page remembers the row you were on, a new one starts at the top |
 | X                  | Select or apply                                     |
 | Circle             | Go back or close the menu                           |
-| Square             | Add the highlighted row to **Favorites**, or take it out again. Rows with something to remove do that instead: clothing, satchel items, flight points, saved positions and outfits (press twice) |
+| Square             | Add the highlighted row to **Favorites**, or take it out again. Objects, peds, wagons, models, items and speech lines go to [favorites of their own](#favorites-and-search-of-the-long-lists). Rows with something to remove do that instead: clothing, satchel items, flight points, saved positions and outfits (press twice) |
 | Triangle           | Give the highlighted row a hotkey, see [Hotkeys](#hotkeys). On a saved position or outfit: rename it (opens the system keyboard) |
-| R3                 | On a favorite or a hotkey: show it on its own page of the menu. **Circle** brings you back |
+| L3                 | Search the menu, see [Search](#search)              |
+| R3                 | On a favorite, a hotkey or a search result: show it on its own page of the menu. **Circle** brings you back |
 
 The menu remembers the current page and selection when closed. The bottom of the menu always
 shows the buttons and what they do on the highlighted row.
@@ -128,6 +129,33 @@ shows the buttons and what they do on the highlighted row.
 Main menu entries are listed in their in-game order. Toggles keep their state
 until switched off; actions run once.
 
+### Search
+
+Press **L3** on any page, type a word and everything in the menu that fits is listed. The results
+are the same rows as the originals: switch toggles, change options, open submenus and run actions
+right there. **Square** makes a result a favorite, **Triangle** gives it a hotkey.
+
+- **R3** takes you to the row in the menu itself, **Circle** brings you back to the results.
+- The best matches come first. Capitals, spaces and hyphens do not matter: `noclip` finds No-Clip, `godmode` finds God Mode.
+- The page a row is on counts too: `horse god` finds the horse's God Mode. If several results have the same name, the page is behind it: `God Mode (Horse)`.
+- Values are found as well: `blizzard` finds the Weather row.
+- More than 50 results have pages (**L1 / R1**). **L3** on the results starts a new search.
+- Objects, peds, wagons, models, items and speech lines are not in there, they have a search of their own (see below). If nothing is found, you can look for the same text in those lists with one press.
+
+### Favorites and search of the long lists
+
+**Objects**, **Peds**, **Wagons & Boats**, **Model Changer**, **Inventory** and **Speech** start with the same two rows:
+
+| Row        | Description                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Favorite … | Your favorites of this list, for example **Favorite Objects**. They work like in the list: X spawns, gives or plays them |
+| Search …   | Type a part of the name to search only this list                                                        |
+
+- **Square** on an object, a legendary animal, an item, a speech line or any search result makes it a favorite, Square again takes it out. For peds, wagons and models, press it on the **Model** row: it counts for the model that is chosen right now.
+- A gold star on the left marks the favorites. On the **Model** row it is there while the chosen model is one.
+- **R3** on a favorite or a search result shows where it is in the menu: its category, or its place in the **Model** row.
+- Up to 300 in all lists together. **Settings → Save Config** keeps them after a restart.
+
 ### 1. Favorites
 
 Your own page with the rows you use most. Press **Square** on any row of the menu to add it, and
@@ -139,6 +167,7 @@ does the same thing.
 - The footer says where a favorite comes from, so you can tell the player's God Mode from the horse's: `From: Horse`.
 - Some settings are on several pages, such as No-Clip. The footer then also names the others: `From: Player (shared with Horse, Wagon)`.
 - Up to 64 rows. **Settings → Save Config** keeps them after a restart; until then the page says "Not saved yet".
+- Objects, peds, wagons, models, items and speech lines have [favorites of their own](#favorites-and-search-of-the-long-lists) in their menus.
 - Not possible: rows that already use Square or Triangle (clothing, satchel items, flight points, saved positions and outfits), number rows such as **POS X**, and lists of peds or objects around you, because they change all the time.
 
 **Sets** use several favorites with one press, for example God Mode for you, your horse and the wagon's horses:
@@ -225,12 +254,35 @@ face and body are never changed. Hair and beard only come along for the characte
 | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Infinite Ammo                        | Toggle | Ammunition never runs out                                                                                                                                                |
 | One Hit Kill                         | Toggle | Every hit kills                                                                                                                                                          |
+| Give Weapons                         | Submenu | Every weapon on its own, sorted into Revolvers, Pistols, Repeaters, Rifles, Sniper Rifles, Shotguns, Bows, Thrown Weapons, Melee Weapons and Tools. You hold it right away. **Online** has the weapons of Red Dead Online, see [below](#online-weapons) |
 | Give All Weapons / Take All Weapons  | Action | Add or remove every weapon                                                                                                                                               |
 | Give All Ammo                        | Action | Fills every ammo type to what your satchel holds, without giving or switching weapons. Throwables are filled only if you carry them                                      |
 | Give All Weapons To Horse            | Action | Gives the horse every weapon                                                                                                                                             |
 | Equip Semi-Auto / Equip Best Weapons | Action | Equips the weapons from the preset                                                                                                                                       |
 | Unlock Dual Wield                    | Toggle | Use two sidearms at once without the off-hand holster from the story: pick the second one in the weapon wheel. Off takes it away again unless you already had dual wield |
 | Max Upgrade All Weapons              | Action | Applies the best upgrades                                                                                                                                                |
+
+#### Online weapons
+
+**Give Weapons → Online** has 21 weapons of Red Dead Online for story mode, in the same kind of categories:
+
+| Category | Weapons |
+| -------- | ------- |
+| Revolvers | Navy Revolver, Navy Revolver (Crossover) |
+| Rifles | Elephant Rifle |
+| Bows | Improved Bow |
+| Thrown Weapons | Bolas (4 kinds), Poison Bottle |
+| Melee Weapons | Knives (Horror, Rustic, Trader), Machetes (Collector, Horror), Hammer |
+| Tools | Lantern (Halloween), Reinforced Lasso, Improved Binoculars, Advanced Camera, Metal Detector, Moonshine Jug |
+
+- They are off until you turn on **Use Online Weapons** or give yourself one of them. The game stands still for a moment while it loads their files, they are already on your console.
+- They stay in your save. To find them again after a restart, ColtMenu has to be running **before** you load the save. If you load it without the menu or with the switch off, the game leaves out only the Online weapons; everything else in your inventory stays. Once the game has saved like that, they are gone from that save.
+- This switch does not need Save Config, because it belongs to your save. It is kept in `/data/ColtMenu/OnlineWeapons.txt`.
+- If the game fails to start twice in a row with them, ColtMenu turns them off by itself. Deleting the file does the same.
+- Try them with a separate save first.
+
+Names and data formats: [rdr3_discoveries](https://github.com/femga/rdr3_discoveries) and
+[rage-parser-dumps](https://github.com/alexguirre/rage-parser-dumps).
 
 ### 4. Horse
 
@@ -248,7 +300,7 @@ face and body are never changed. Hair and beard only come along for the characte
 | Get On Horse          | Action | Mounts your horse            |
 | Bring Horse To Me     | Action | Calls the horse to you       |
 | Ragdoll               | Action | Knocks your horse down for three seconds, also with **No Ragdoll** on; it gets up by itself |
-| Claim Horse           | Action | Makes the nearby horse yours |
+| Claim Horse           | Action | The horse you sit on becomes your main horse, with map icon, bonding and your saddle. Your old one becomes your second horse; if you already had a second one, it leaves you (you are asked first). Both come when you whistle, and mules and donkeys too |
 | Max. Bonding Level    | Action | Maximum bonding              |
 | Upgrade Saddle & Tack | Action | Opens the tack upgrade       |
 
@@ -277,6 +329,7 @@ All Wagon toggles are saved with Save Config.
 
 | Feature              | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Favorite Items, Search Items | Your marked items and a search by name, see [favorites and search](#favorites-and-search-of-the-long-lists) |
 | Manage Inventory     | The menu's items you carry, sorted by name. Left/Right changes the count (Left stops at 1); Square twice removes the item completely. The journal, satchel, pouches, documents, story items and Arthur's pocket watch are never listed                                                                                                                                                                                                                                                                                                                                                              |
 | Infinite Consumables | Toggle below Manage Inventory: tobacco, alcohol, tonics, food, horse care, herbs, raw meat, kit items and bait you use are put back a moment later, so 3 cigarettes stay 3. Opened items (a started bottle of medicine or whiskey, a started cigarette box) are covered too: using one keeps it, and opening a full one leaves the satchel as it was. It can't tell using from selling or handing over, so those come back too. Only small losses (up to 5 of an item) are put back, never a whole inventory change; valuables, trinkets, pelts and watches are not covered. Saved with Save Config |
 | Amount               | How many of an item one press adds (1 to 99)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -310,15 +363,18 @@ right away, no Save Config needed.
 
 | Menu                | Feature                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Peds**            | Group / Model                                      | Choose a group and a model                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Peds**            | Favorite Peds, Search Peds                         | Your marked peds and a search by name, see [favorites and search](#favorites-and-search-of-the-long-lists) |
+|                     | Group / Model                                      | Choose a group and a model                                                                                                                                                                                                                                                                                                                                                                                               |
 |                     | Gender                                             | For horses and animals the game has as male and female, see [Gender](#gender) |
 |                     | Spawn As Enemy, Freeze In Place                    | Toggles applied to new peds                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawn                                              | Spawns the selected ped                                                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Legendary Animals                                  | Spawn the story legendaries with their legendary coats: Bear, Beaver, Boar, Buck, Bullgator, Cougar, Coyote, Elk, Fox, Moose, Panther, Pronghorn, Ram, Wolf and Tatanka Bison                                                                                                                                                                                                                                            |
 |                     | Spawned Peds                                       | Tick one or several peds, or turn on **Apply To All**, then open **Actions**: **Animations**, Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze                                                               |
-| **Wagons & Boats**  | Model / Spawn                                      | Choose a model and spawn it                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Wagons & Boats**  | Favorite and Search Wagons & Boats                 | The same for wagons and boats |
+|                     | Model / Spawn                                      | Choose a model and spawn it                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawned Wagons                                     | Select, delete or delete all listed                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Objects**         | Place By Hand                                      | Toggle (on by default): the object under the cursor is already there and follows where you look, see below                                                                                                                                                                                                                                                                                                                  |
+| **Objects**         | Favorite Objects, Search Objects                   | The same for objects, from all categories. **Place By Hand** works there too |
+|                     | Place By Hand                                      | Toggle (on by default): the object under the cursor is already there and follows where you look, see below                                                                                                                                                                                                                                                                                                                  |
 |                     | Spawn Frozen                                       | Toggle: new objects do not move after surface placement                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Trigger Physics On Spawn                           | Toggle: new unfrozen objects with physics drop at once                                                                                                                                                                                                                                                                                                                                                                   |
 |                     | 34 categories                                      | 4,810 objects, sorted by label, 50 per page: barrels, camp, furniture, kitchen, food, lamps, clothing, tools, weapons, farm, fences, doors, signs, graveyard, trees, rocks and more                                                                                                                                                                                                                                      |
@@ -414,8 +470,10 @@ or Female:
 
 ### 9. Model Changer
 
-Choose a ped model from the categorized lists, then select **Change Model**. Horses and
-animals also have the [Gender](#gender) row.
+Choose a ped model from the categorized lists, then select **Change Model**. **Protagonists**, the first
+list, has Arthur Morgan and John Marston; Arthur comes back with his own clothes and weapons, like with
+**Reset To Arthur**. Horses and animals also have the [Gender](#gender) row. **Favorite Models** and **Search Models** find a model
+without scrolling, see [favorites and search](#favorites-and-search-of-the-long-lists).
 Weapons, equipped slots and ammunition captured from Arthur are also restored
 when switching from an animal to a human model. **Reset To Arthur** attempts to
 restore Arthur's captured appearance and weapons. These backups only last until
@@ -432,7 +490,7 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 
 | Feature               | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Emotes                | The 33 emotes story mode can play, each with its emote-wheel icon, in Actions, Greetings, Reactions and Taunts. Upper Body Only keeps you walking (riders always get upper body); Play Voice (on by default) adds one of Arthur's lines to greetings, taunts and a few others; Stop Emote ends one early. Online-only emotes and dances are not included: story mode does not have their animations                                                                                                            |
+| Emotes                | The 33 emotes of story mode, each with its emote-wheel icon, in Actions, Greetings, Reactions and Taunts. Upper Body Only keeps you walking (on a horse or a wagon it is always the upper body); Play Voice (on by default) adds one of Arthur's lines to greetings, taunts and a few others; Stop Emote ends one early. **Online** has the emotes of Red Dead Online, see [below](#online-emotes) |
 | Stop All Animations   | Ends the running animation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Loop Animations       | Toggle: animations repeat until stopped                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Play Sounds           | Toggle (on by default): adds the matching voice where the game has one, such as coughs and pained groans on collapses. **Collapse** plays the original scene from "A Fork in the Road" with its own sound (Arthur only, not looped). Looped coughs keep coughing                                                                                                                                                                                                                                               |
@@ -440,6 +498,24 @@ enabled while the menu is closed and No-Clip and teleport are inactive.
 | Smoking               | Arthur smokes, with a real cigarette, cigar or pipe in his hand. **On The Move** (cigarette, cigar) is the quick smoke from the satchel: he keeps walking or riding, you need none and none is used up, but it affects the cores as usual. The others are played on the spot. Cigarettes: three styles, Nervous Cigarette, Sit On The Ground, Lean Back On A Wall. Then Cigar, Pipe and Lean On A Railing (a pipe). Stand at a wall or railing for those. Moving the left stick or **Stop Smoking** ends them  |
 | Arthur's tuberculosis | Cough, Hard Cough, Standing Cough, Coughing Fit, Cough & Fall Off Horse (Left/Right), Collapse, Steady Yourself (Left/Right), Stumble & Collapse, Fall To The Ground, Lie On The Ground, Climb Uphill Coughing, Pass Out On Horse, Weary On Horse, Sick Idle, Freezing Collapse                                                                                                                                                                                                                                |
 | General               | Hacking Cough, Coughing, Sick (Hosea), Sick & Dying, Warm Hands, Drunk Dancing                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+#### Online emotes
+
+**Animations → Emotes → Online** has the 85 emotes of Red Dead Online that story mode does not have by itself, and its gun spinning:
+
+| Category | Emotes |
+| -------- | ------ |
+| Actions | Air Banjo, Beckon, Biting Gold Coin, Check Pocket Watch, Coin Flip, Follow Me, Howl, Hypnosis Pocket Watch, Idea, Let's Craft, Let's Fish, Let's Go, Let's Play Cards, Listen, Look Into The Distance, Look Yonder, New Threads, Posse Up, Prayer, Rock Paper Scissors, Scheme, Skyward Shooting, Smoke Cigar, Smoke Cigarette, Snot Rocket, Spin & Aim, Spooky, Stop Here, Take Notes, Wet Your Whistle |
+| Dances | Awkward, Carefree (A), Carefree (B), Confident (A), Confident (B), Drunk (A), Drunk (B), Formal, Graceful, Old, Wild (A), Wild (B) |
+| Greetings | Flying Kiss, Gentle Wave, Get Over Here, Handshake, Hat Flick, Number Seven, Outpour, Rough Housing, Subtle Wave, Tada, Tip Hat |
+| Reactions | Amazed, Applause, Clap Along, Facepalm, Hangover, Hush Your Mouth, Jovial Laugh, Phew, Scared, Shrug, Shuffle, Sniffing, Surrender, Thanks, This Guy, Thumbs Down, Wag Finger |
+| Taunts | Best Shot, Chicken, Cock A Snook, Cougar Snarl, Cruisin' For A Bruisin', Cuckoo, Fiddlehead, Finger Slinger, Frighten, Gorilla Chest, I'm Watching You, Insignificant, The Ripper, Versus, War Cry |
+| Gun Spinning | Reverse Spin, Spin Up, Reverse Spin Up, Alternating Flips, Shoulder Toss, Figure Eight Toss |
+
+- The first one switches on their files, which are already on your console. The game stands still for a moment then, once per start of the game.
+- Nothing of it gets into your save, and there is nothing to turn off.
+- Dances need the whole body: get off your horse or wagon first.
+- For **Gun Spinning** draw a revolver or a pistol first. With two of them he spins both. Another trick can be picked while he spins, **Stop Emote** ends it.
 
 Press X on an animation to play it. After one that ends on the ground, the ped stays
 down for a moment and gets up normally. The first time, the animation is loaded and
@@ -457,6 +533,7 @@ Hunting, Drunk, Camp and Other. Long categories are split into pages.
 
 | Feature     | Description                                                                |
 | ----------- | -------------------------------------------------------------------------- |
+| Favorite Speech, Search Speech | Your marked lines and a search by name, see [favorites and search](#favorites-and-search-of-the-long-lists) |
 | Stop Speech | Stops the line being spoken                                                |
 | Loop Speech | Toggle: repeats the last line as soon as Arthur stops talking              |
 | Style       | Normal, Shouted or Frontend (heard at full volume, wherever the camera is) |
@@ -591,7 +668,7 @@ drop peds from the list and the selection as soon as they die.
 | ------------------------------ | ------ | --------------------------------------- |
 | UI Position / Toast Position   | Option | Where the menu and notifications appear |
 | Hotkeys                        | Submenu | See [Hotkeys](#hotkeys)                |
-| Save Config                    | Action | Writes the settings, favorites, sets and hotkeys to their files |
+| Save Config                    | Action | Writes the settings, all favorites, sets and hotkeys to their files |
 | Load Config                    | Action | Goes back to what was saved last, also for favorites, sets and hotkeys |
 | Delete Config                  | Action | Deletes the saved settings, favorites, sets and hotkeys; what is set right now stays until the game restarts |
 
@@ -642,9 +719,10 @@ Who made the menu, how to reach them and how to support them.
 | Log           | `/data/ColtMenu/ColtMenu.log` |
 | Saved Positions | `/data/ColtMenu/SavedPositions.txt` |
 | Saved Outfits | `/data/ColtMenu/Outfits.txt` |
+| Online weapons on or off | `/data/ColtMenu/OnlineWeapons.txt` |
 | Favorites, sets, hotkeys, Open Menu buttons | `/data/ColtMenu/Shortcuts.txt` |
 
-Use **Settings → Save Config** to save supported settings, favorites, sets and hotkeys (with the buttons of Open Menu). Saved
+Use **Settings → Save Config** to save supported settings, all favorites, sets and hotkeys (with the buttons of Open Menu). Saved
 positions and outfits are written right away. The data directory
 must be writable. Saved are the player, weapon, horse and wagon toggles (with the Super
 Run, Swim and Jump levels and the Tuberculosis Mode blinking), the weather,
