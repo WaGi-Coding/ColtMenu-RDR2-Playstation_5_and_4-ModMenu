@@ -57,6 +57,10 @@ const UI = (() => {
     setEdit(fn) { const it = last(); if (it) it.edit = fn; },            // Square; the row can have a hotkey
     setRename(fn) { const it = last(); if (it) it.rename = fn; },
     xText(text) { const it = last(); if (it) it.xText = text; },         // footer: what X does instead of "apply"
+    // On a row that picks a value: what X does with it, else X does nothing there. A tap on Square.
+    onX(text, fn) { const it = last(); if (it) { it.xText = text; it.useValue = fn; } },
+    onSquare(text, fn) { const it = last(); if (it) { it.squareText = text; it.square = fn; } },
+    onCursor(marks) { const it = last(); if (it) it.look = marks; },     // arrow colors while the cursor is on this row
     setDisabled(off) { const it = last(); if (it) it.disabled = !!off; },
     name(text) { const it = last(); if (it) it.name = text; },           // fixed name of a row whose label changes
     shared(pages) { const it = last(); if (it) it.shared = pages; },     // titles of all pages with this setting
@@ -257,20 +261,21 @@ const UI = (() => {
     const dx = (1 - st.anim) * (st.position ? -0.10 : 0.10), mx = MX + dx;
     const textL = mx - MW * 0.5 + 0.014, textR = mx + MW * 0.5 - 0.018;
 
-    sprite(ART.hud_menu_4a, mx, brandY, MW, brandH, 111, 32, 27, 255);
-    if (ready(ART.revolver)) {
-      sprite(ART.revolver, mx - 0.105, brandY, 0.084, 0.075, 255, 255, 255, 255);
-      sprite(ART.revolver, mx + 0.105, brandY, -0.084, 0.075, 255, 255, 255, 255);
-    }
-    text('Colt Menu', mx, brandY - 0.024, 60, true, 'FFF1DB', true);
-    text(D.version, mx + 0.112, brandY - 0.037, 14, false, 'E2CDAA');
-
-    sprite(ART.hud_menu_5a, mx, bannerY, MW, bannerH, 83, 24, 21, 255);
-    sprite(ART.menu_header_1a, mx, bannerY, MW, bannerH, 178, 140, 94, 210);
-    text(st.title || 'Menu', textL, bannerY - 0.010, 20, false, 'F0DEC0', false, 0.19);
-    const n = st.items.length;
-    if (n > 0) text(`${st.cursor + 1} / ${n}`, mx + 0.102, bannerY - 0.009, 18, false, 'D6BA8E');
-    if (n <= 0) { drawToast(now); hit = null; return; }
+    const n = st.items.length, head = () => {     // the title and the page's name, over the upper edge of the body
+      sprite(ART.hud_menu_4a, mx, brandY, MW, brandH, 111, 32, 27, 255);
+      if (ready(ART.revolver)) {
+        sprite(ART.revolver, mx - 0.105, brandY, 0.084, 0.075, 255, 255, 255, 255);
+        sprite(ART.revolver, mx + 0.105, brandY, -0.084, 0.075, 255, 255, 255, 255);
+      }
+      text('Colt Menu', mx, brandY - 0.024, 60, true, 'FFF1DB', true);
+      text(D.version, mx + 0.112, brandY - 0.037, 14, false, 'E2CDAA');
+  
+      sprite(ART.hud_menu_5a, mx, bannerY, MW, bannerH, 83, 24, 21, 255);
+      sprite(ART.menu_header_1a, mx, bannerY, MW, bannerH, 178, 140, 94, 210);
+      text(st.title || 'Menu', textL, bannerY - 0.010, 20, false, 'F0DEC0', false, 0.19);
+      if (n > 0) text(`${st.cursor + 1} / ${n}`, mx + 0.102, bannerY - 0.009, 18, false, 'D6BA8E');
+    };
+    if (n <= 0) { head(); drawToast(now); hit = null; return; }
 
     const hasIcons = st.items.some(i => ready(i.icon));
     // a star on the favorites and a controller on the rows with a hotkey, left of everything else
@@ -293,8 +298,10 @@ const UI = (() => {
     if (st.cursor < st.first) st.first = st.cursor;
     if (st.cursor >= st.first + visible) st.first = st.cursor - visible + 1;
     const first = st.first;
-    const bodyH = L.bodyTopPad + visible * rowH + L.bodyBottomPad, bodyY = bodyTop + bodyH * 0.5;
-    sprite(ART.hud_menu_5a, mx, bodyY, MW, bodyH, 37, 25, 20, 245);
+    const bodyH = L.bodyTopPad + visible * rowH + L.bodyBottomPad;
+    const inkTop = bannerY - bannerH * 0.5, inkH = bodyTop + bodyH - inkTop;
+    sprite(ART.inkroller_1a, mx, inkTop + inkH * 0.5, MW + 0.0146, inkH, 9, 7, 7, 238);
+    head();
     if (st.subtitle) {
       text(st.subtitle, textL, bodyTop + 0.006, 18, false, 'E8C77B', false, MW - 0.03);
       rect(mx, bodyTop + L.bodyTopPad - 0.003, MW - 0.025, 0.001, 120, 87, 67, 180);
@@ -369,17 +376,22 @@ const UI = (() => {
     if (st.search) key(KEY.L3, 'search');
     text(sel.hint || keys.join('    '), textL, helpY + 0.005, 16, false, 'E2CDAA', false, textR - textL);
     keys.length = 0;                         // second line: what the buttons do here
-    if (usable) key(KEY.Cross, sel.xText || (sel.kind === 'toggleOpt' ? 'on / off' : scroller ? (sel.apply ? 'apply' : 'next value') : 'select'));
+    if (usable && xWorks(sel)) key(KEY.Cross, sel.xText || (sel.kind === 'toggleOpt' ? 'on / off' : scroller ? 'apply' : 'select'));
     key(KEY.Circle, 'back');
     if (sel.edit) key(KEY.Square, 'edit');
     if (usable && sel.remove) key(KEY.Square, sel.rename ? 'delete' : 'remove');
     if (usable && sel.rename) key(KEY.Triangle, 'rename');
-    if (sel.list) key(KEY.Square, short.marked(sel) ? 'unfavorite' : 'favorite');
+    if (usable && sel.square) key(KEY.Square, sel.squareText);
+    if (sel.list) key(KEY.Square, short.marked(sel) ? 'unfavorite (hold)' : 'favorite (hold)');
     const path = short && rowPath(sel);
-    if (path && short.allowed(sel, 'favorite')) key(KEY.Square, short.has('favorite', sel, path) ? 'unfavorite' : 'favorite');
-    if (path && short.allowed(sel, 'hotkey')) key(KEY.Triangle, short.has('hotkey', sel, path) ? 'edit hotkey' : 'hotkey');
+    if (path && short.allowed(sel, 'favorite')) key(KEY.Square, short.has('favorite', sel, path) ? 'unfavorite (hold)' : 'favorite (hold)');
+    if (path && short.allowed(sel, 'hotkey')) key(KEY.Triangle, short.has('hotkey', sel, path) ? 'edit hotkey (hold)' : 'hotkey (hold)');
     if (sel.path || sel.show) key(KEY.R3, 'show in menu');
     text(sel.keys || keys.join('    '), textL, helpY + 0.031, 16, false, 'E2CDAA', false, textR - textL);
+    if (holdProgress > 0) {
+      const wide = (textR - textL) * Math.min(1, holdProgress);
+      rect(textL + wide * 0.5, helpY + 0.0555, wide, 0.003, 240, 190, 86, 255);
+    }
     helpY += 0.007;
     let legendX = textL;   // what the icon and, in the game, the arrow colors mean
     if (st.iconLegend) {
@@ -463,10 +475,10 @@ const UI = (() => {
     st.cursor = listRow(); st.hotY = -1; st.scrollPage = null;
   }
 
-  function apply(ev) {
+  function apply(ev, now) {
     if (ev.L1 || ev.R1) { if (st.pager) turnPage(ev.R1 ? 1 : -1, !ev.multiplier); return; }
     if (ev.L3) { if (st.search) st.search(); return; }
-    const { up, down, left, right, accept, cancel, remove, rename, R3, multiplier = 1 } = ev;
+    const { up, down, left, right, accept, cancel, R3, multiplier = 1 } = ev;
     const n = st.items.length;
     if (cancel) { leavePage(); return; }
     if (n > 0) {
@@ -497,18 +509,44 @@ const UI = (() => {
       }
     }
     if (R3) { if (it && it.path) st.shortcuts.go(it); else if (it && it.show) it.show(); return; }
-    if (remove && it && it.edit) { it.edit(); return; }
-    if (remove && it && it.list) { st.shortcuts.mark(it); return; }
-    if (remove && it && it.remove && !inactive(it)) {
-      if (typeof it.remove === 'function') it.remove(); else api.notify(`${it.label}: removed`);
-    }
-    if (rename && it && it.rename && !inactive(it)) it.rename();
-    if (it && ((remove && !it.remove) || (rename && !it.rename)) && st.shortcuts) {
-      const list = remove ? 'favorite' : 'hotkey', path = rowPath(it);
-      if (path && st.shortcuts.allowed(it, list)) { st.shortcuts.press(list, it, path); return; }
-    }
+    for (const b of ['remove', 'rename']) if (ev[b]) holds[b] = { since: now, row: st.cursor, page: currentPage(), just: true, done: false };
     if (accept && it && !inactive(it)) pressRow(it);
   }
+
+  // Square and Triangle: a tap does what the row offers, holding them makes it a favorite or gives it a
+  // hotkey. A tap waits until the button is let go of only if holding it means something else.
+  const HOLD = 500, HOLD_SHOW = 100, holds = {};
+  let holdProgress = 0;
+  const currentPage = () => st.stack[st.stack.length - 1];
+  function tapOf(it, b) {
+    if (b === 'remove' && it.edit) return it.edit;
+    if (inactive(it)) return null;
+    if (b === 'rename') return it.rename;
+    return it.remove ? (typeof it.remove === 'function' ? it.remove : () => api.notify(`${it.label}: removed`)) : it.square;
+  }
+  function holdOf(it, b) {
+    if (!st.shortcuts) return null;
+    if (b === 'remove' && it.list) return () => st.shortcuts.mark(it);
+    const list = b === 'remove' ? 'favorite' : 'hotkey', path = rowPath(it);
+    return path && st.shortcuts.allowed(it, list) ? () => st.shortcuts.press(list, it, path) : null;
+  }
+  function holdButtons(now) {
+    holdProgress = 0;
+    for (const b of ['remove', 'rename']) {
+      const h = holds[b], it = st.items[st.cursor];
+      if (!h || h.done) continue;
+      const down = [held.key, held.pad, held.touch].some(x => x.has(b));
+      if (!it || h.row !== st.cursor || h.page !== currentPage() || st.capture || st.wait) { h.done = true; continue; }
+      const tap = tapOf(it, b), hold = holdOf(it, b);
+      if (!down || (h.just && !hold)) { h.done = true; if (tap) tap(); continue; }
+      h.just = false;
+      if (!hold) continue;
+      holdProgress = Math.max(0, (now - h.since - HOLD_SHOW) / (HOLD - HOLD_SHOW));
+      if (now - h.since >= HOLD) { holdProgress = 0; h.done = true; hold(); }
+    }
+  }
+  const isValue = it => ['adjust', 'int', 'opt'].includes(it.kind);
+  const xWorks = it => isValue(it) ? !!(it.apply || it.useValue) : it.kind !== 'action' || !!it.fn;   // not on plain text
 
   function pressRow(it) {                   // what X does on a row
     if (it.kind === 'toggleOpt') {
@@ -524,17 +562,13 @@ const UI = (() => {
       it.fn();
     } else if (it.kind === 'submenu') {
       enterPage(it.page, it);
-    } else if (it.kind === 'adjust') {
-      if (it.apply) it.apply();
-      else if (!it.intDisplay && it.fn && it.fn(it.step) !== false) it.value += it.step;
-    } else if (it.kind === 'int') {
-      it.obj[it.key] += it.step; if (it.obj[it.key] > it.hi) it.obj[it.key] = it.lo;
-    } else if (it.kind === 'opt' && it.opts.length > 0) {
-      if (!(it.obj[it.key] >= 0 && it.obj[it.key] < it.opts.length)) it.obj[it.key] = 0;
-      if (it.apply) {             // apply rows confirm with X; the C fn usually toasts its result
-        if (!it.xText) api.notify(`${told(it)}: ${it.opts[it.obj[it.key]]}`);
+    } else if (isValue(it) && xWorks(it)) {
+      if (it.kind === 'opt' && !(it.obj[it.key] >= 0 && it.obj[it.key] < it.opts.length)) it.obj[it.key] = 0;
+      if (it.useValue) it.useValue();
+      else {                      // apply rows confirm with X; the C fn usually toasts its result
+        if (it.kind === 'opt' && !it.xText) api.notify(`${told(it)}: ${it.opts[it.obj[it.key]]}`);
         if (typeof it.apply === 'function') it.apply();
-      } else it.obj[it.key] = (it.obj[it.key] + 1) % it.opts.length;
+      }
     }
   }
 
@@ -667,6 +701,8 @@ const UI = (() => {
     const page = st.stack[st.stack.length - 1];
     if (page) page();
     if (st.cursor >= st.items.length) st.cursor = Math.max(0, st.items.length - 1);   // rows went away
+    const look = st.items[st.cursor] && st.items[st.cursor].look;
+    if (look) st.marks = [...new Set([...look, ...st.marks])].sort();
     if (st.pager) listRow(st.cursor);
   }
   let capturing = null;
@@ -693,9 +729,10 @@ const UI = (() => {
       build();
     }
     for (const e of events) {
-      apply(e);
+      apply(e, now);
       build();                  // a pushed or popped page is built right away
     }
+    holdButtons(now);
     st.anim += (1 - st.anim) * 0.25;
     draw(now);
     requestAnimationFrame(frame);

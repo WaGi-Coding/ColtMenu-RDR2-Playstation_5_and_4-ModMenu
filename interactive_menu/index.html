@@ -22,10 +22,7 @@
   :root { --ink: #f0dec0; --dim: #c9b28c; --gold: #d6a657; --panel: rgba(28, 17, 13, 0.82); }
   html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink);
     font: 15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
-  body { background:
-      radial-gradient(ellipse at 70% 40%, rgba(120, 62, 34, 0.35), transparent 60%),
-      radial-gradient(ellipse at 15% 85%, rgba(70, 40, 25, 0.5), transparent 55%),
-      linear-gradient(160deg, #2a1a12 0%, #160d09 55%, #0c0705 100%); }
+  body { background: linear-gradient(rgba(12, 7, 5, 0.12) 55%, rgba(12, 7, 5, 0.6)), url("bg.jpeg") 60% 50% / cover no-repeat #160d09; }
   canvas { position: fixed; inset: 0; display: block; touch-action: none; }
 
   #info { position: fixed; top: 7vh; left: 5vw; width: min(430px, 36vw); padding: 22px 26px;
@@ -76,7 +73,8 @@
     border: 1px solid rgba(214, 166, 87, 0.6); background: radial-gradient(circle at 40% 35%, #6d4a37, #33201a 70%);
     display: grid; place-items: center; font: 14px/1 "Segoe UI", Arial, sans-serif; color: var(--dim); pointer-events: none; }
   .stick.on i { border-color: #ffd678; background: radial-gradient(circle at 40% 35%, #a5402f, #5b1b17 70%); color: var(--ink); }
-  .opt { grid-area: opt; display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--dim); white-space: nowrap; }
+  .opt { grid-area: opt; display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--ink); white-space: nowrap;
+    text-shadow: 0 1px 3px #000, 0 0 6px #000; }
   .opt label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .opt input { margin: 0; accent-color: #96301f; }
   .tri { color: #7fe0c0 !important; } .x { color: #8fb4ff !important; } .o { color: #ff8f8f !important; } .sq { color: #f0a0ff !important; }
@@ -115,8 +113,8 @@
     <tr><td>Change value</td><td><kbd>←</kbd><kbd>→</kbd> · D-Pad</td></tr>
     <tr><td>Select (✕)</td><td><kbd>Enter</kbd><kbd>Space</kbd> · click</td></tr>
     <tr><td>Back (◯)</td><td><kbd>Esc</kbd><kbd>Backspace</kbd> · right click</td></tr>
-    <tr><td>Favorite / remove (□)</td><td><kbd>Q</kbd><kbd>Del</kbd></td></tr>
-    <tr><td>Hotkey / rename (△)</td><td><kbd>R</kbd><kbd>F2</kbd></td></tr>
+    <tr><td>Remove (□), hold: favorite</td><td><kbd>Q</kbd><kbd>Del</kbd></td></tr>
+    <tr><td>Rename (△), hold: hotkey</td><td><kbd>R</kbd><kbd>F2</kbd></td></tr>
     <tr><td>Page of a long list (L1 / R1)</td><td><kbd>PgUp</kbd><kbd>PgDn</kbd></td></tr>
     <tr><td>Search (L3)</td><td><kbd>F</kbd></td></tr>
     <tr><td>Show it in the menu (R3)</td><td><kbd>G</kbd></td></tr>
@@ -143,8 +141,8 @@
   <div class="stick ls" data-stick="0" title="Left stick: drag it"><i>L</i></div>
   <div class="stick rs" data-stick="1" title="Right stick: drag it"><i>R</i></div>
   <div class="cluster fc">
-    <span></span><button class="tri" data-b="rename" title="Hotkey / rename">△</button><span></span>
-    <button class="sq" data-b="remove" title="Favorite / remove">□</button><span></span><button class="o" data-b="cancel" title="Back">◯</button>
+    <span></span><button class="tri" data-b="rename" title="Rename, hold: hotkey">△</button><span></span>
+    <button class="sq" data-b="remove" title="Remove, hold: favorite">□</button><span></span><button class="o" data-b="cancel" title="Back">◯</button>
     <button class="small" data-b="R3" title="Show a favorite or search result in the menu">R3</button><button class="x" data-b="accept" title="Select">✕</button><span></span>
   </div>
   <div class="opt"><label title="A click on the middle of a stick puts it back"><input type="checkbox" id="stay"> Sticks stay where you leave them</label><span>Double click: hold a button</span></div>

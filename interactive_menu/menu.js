@@ -53,6 +53,7 @@ const S = {
   picks: [], keptPicks: [], pickPage: {},
   search: null, found: [],               // the last search, and the rows of the menu on the page of results
   gender: 0, shownGender: 0, genderOf: null,
+  remote: { on: 0, port: 8080, pin: 4711, start: 0 },
   camera: { view: -1, target: 0, before: false, points: [], numbers: D.cameraViews.map(v => ({ distance: v.distance, height: v.height })) },
 };
 // A few things already in the satchel, so Manage Inventory has rows to adjust.
@@ -105,6 +106,7 @@ override('settings_page', () => {
   UI.opt('UI Position', UI.state, 'position', ['Right', 'Left']);
   UI.opt('Toast Position', UI.state, 'toastPosition', ['Bottom', 'Top']);
   UI.submenu('Hotkeys', P('hotkeys_page')); UI.icon('Social_Club', 'disconnected_controller_icon');
+  UI.submenu('Remote Menu', P('remote_menu_page')); UI.icon('blips', 'blip_ambient_telegraph');
   UI.separator();
   const copy = list => list.map(e => ({ ...makeEntry(e.path), slots: e.slots, buttons: [...e.buttons] }));
   const copyPicks = picks => picks.map(p => (p.path ? { ...makeEntry(p.path), list: p.list } : { ...p }));
@@ -134,6 +136,36 @@ override('settings_page', () => {
   });
 });
 
+// In the game a server for a phone starts here; there is none in the preview.
+override('remote_menu_page', () => {
+  const on = !!S.remote.on, locked = 'Switch the Remote Menu off to change it';
+  UI.title('Remote Menu');
+  UI.subtitle('This menu on your phone, tablet or PC');
+  UI.check('Remote Menu', on, () => {
+    S.remote.on = !on;
+    toast(on ? 'Remote Menu: DISABLED' : `Remote Menu started on port ${S.remote.port}`, on ? 'E2AA95' : 'E8C77B');
+  });
+  UI.info('For any browser in the same network');
+  UI.adjust('Port', S.remote.port, 1, d => { S.remote.port = Math.min(65535, Math.max(1024, S.remote.port + d)); }, true, () => {
+    const typed = window.prompt('Port', S.remote.port);
+    if (typed === null) toast('Port not changed');
+    else if (!/^\d+$/.test(typed) || +typed < 1024 || +typed > 65535) toast('The port is a number from 1024 to 65535');
+    else S.remote.port = +typed;
+  });
+  UI.xText('type it');
+  UI.info(on ? locked : 'Any number from 1024 to 65535');
+  UI.setDisabled(on);
+  UI.action('New PIN', () => { S.remote.pin = 1000 + Math.floor(Math.random() * 9000); toast('New PIN'); }, !on);
+  UI.info(on ? locked : 'Old QR codes and bookmarks stop working');
+  UI.toggle('Start With The Game', S.remote, 'start');
+  UI.info('Settings > Save Config keeps this, the port and the PIN');
+  UI.separator();
+  if (UI.looseRows() || !on) return;
+  UI.text(`http://192.168.1.50:${S.remote.port}`);
+  UI.info('In the game: its real address, and a QR code to scan');
+  UI.text(`PIN ${S.remote.pin}, connected: 0`);
+});
+
 // ---- Player ------------------------------------------------------------------
 override('honor_page', () => {
   const limit = D.honorLimit;
@@ -141,6 +173,7 @@ override('honor_page', () => {
   UI.title('Honor');
   UI.int(`Honor (now ${S.honorNow})`, S, 'honorValue', -limit, limit, 5);
   UI.name('Honor');
+  UI.onX('apply', () => set(S.honorValue));
   UI.action('Apply Honor', () => set(S.honorValue));
   UI.action('Honor Max', () => set(limit));
   UI.action('Honor Min', () => set(-limit));
@@ -270,7 +303,7 @@ UI.state.shortcuts = {
   has: (list, it, path) => findEntry(list, it, path) >= 0 || (list === 'favorite' && pickOfRow(it, path) >= 0),
   used: list => S.picks.some(p => p.list === list),
   marked: it => pickOfName(it) >= 0,
-  mark(it) {                               // Square on a name of a long list
+  mark(it) {                               // Square held on a name of a long list
     const i = pickOfName(it), [from, labels] = LISTS[it.list].names()[Math.floor(it.listId / LIST_IDS)];
     if (i >= 0) dropPick(i); else addPick({ list: it.list, id: it.listId, name: labels[it.listId % LIST_IDS], from });
   },
@@ -383,7 +416,7 @@ override('create_page', () => {
     S.draft = { members: [], fresh: true };
     S.unsaved = true;
     UI.back();
-    toast(`${name} is ready, ${KEY.Triangle} gives it a hotkey`);
+    toast(`${name} is ready, hold ${KEY.Triangle} to give it a hotkey`);
   }, S.draft.members.length > 0);
   UI.xText('name it');
   UI.info(S.draft.members.length ? 'Asks for its name, then it is on the Favorites page' : 'Choose at least one row first');
@@ -440,7 +473,7 @@ override('favorites_page', () => {
   S.openAt = -1;
   if (!S.favorites.length) {
     UI.text(S.sets.length ? 'No favorites' : 'Nothing here yet');
-    UI.info(`Press ${KEY.Square} on any row of the menu to add it`);
+    UI.info(`Hold ${KEY.Square} on any row of the menu to add it`);
     return;
   }
   for (const e of S.favorites) {
@@ -514,7 +547,7 @@ override('hotkeys_page', () => {
   UI.separator();
   if (!S.hotkeys.length) {
     UI.text('No other hotkeys yet');
-    UI.info(`Press ${KEY.Triangle} on any row of the menu to add one`);
+    UI.info(`Hold ${KEY.Triangle} on any row of the menu to add one`);
     return;
   }
   for (const e of S.hotkeys) {
@@ -626,7 +659,7 @@ const favoritesOf = key => page('favorites of ' + key, () => {
   if (S.unsaved) UI.subtitle(UNSAVED);
   if (!all.length) {
     UI.text('Nothing here yet');
-    UI.info(`Press ${KEY.Square} on ${l.names ? 'a Model row or a search result' : 'a row of the lists'} to add it`);
+    UI.info(`Hold ${KEY.Square} on ${l.names ? 'a Model row or a search result' : 'a row of the lists'} to add it`);
     return;
   }
   S.pickPage[key] = Math.max(1, Math.min(pages, S.pickPage[key] ?? 1));
@@ -932,6 +965,7 @@ override('wagon_menu', () => {
   arrows('wagon');
   LIST('wagons');
   UI.opt('Model', V, 'spawner.c:s_wagon', D.wagons, { counter: true }); UI.setList('wagons', V['spawner.c:s_wagon']);
+  UI.onX('spawn', () => spawn('wagon', D.wagons[V['spawner.c:s_wagon']]));
   UI.action('Spawn', () => spawn('wagon', D.wagons[V['spawner.c:s_wagon']]));
   UI.separator();
   UI.submenu('Spawned Wagons', P('spawned_wagons'));
@@ -942,6 +976,8 @@ override('spawned_ped_actions', () => {
   arrows('ped', true);
   targetLine('ped');
   UI.submenu('Animations', P('spawned_animations'));
+  UI.submenu('Outfits', P('spawned_outfits'));
+  UI.action('Possess', () => { if (!targets('ped').length) toast('Nothing spawned'); });
   for (const a of D.pedActions) UI.action(a, () => {
     const n = targets('ped').length;
     toast(n ? `Applied to ${n} ${kindName('ped', n)}` : 'Nothing spawned');
@@ -1089,9 +1125,49 @@ override('outfit_page', () => {
   UI.action('The Wittemore (Low Honor)');
   UI.submenu('Custom Clothing', P('clothes_page')); UI.icon('inventory_items', 'clothing_generic_outfit');
   UI.submenu('Beard & Face Hair', P('beard_page')); UI.icon('shaving_menu', 'preset_23');
+  UI.submenu('Hairstyles', P('hairstyles_page'));
+  UI.info("The hair of everybody in the game, also John's and women's");
   UI.separator();
   savedOutfitRows();
 });
+
+// Hairstyles and Change Breed (src/looks.c): the names of the models, 50 per page.
+const lookPages = {};
+function lookRows(key, labels, kind) {
+  if (UI.looseRows()) return;
+  const at = lookPages[key] ??= { page: 1 };
+  UI.pages(at, 'page', Math.ceil(labels.length / 50));
+  for (const l of labels.slice((at.page - 1) * 50, at.page * 50)) UI.action(l, () => toast(`${kind}: ${l}`));
+}
+for (const [page, title, group] of [['hair_protagonists', 'Protagonists', 7], ['hair_story', 'Story', 0], ['hair_unique', 'Unique', 3],
+  ['hair_townsfolk', 'Townsfolk', 4], ['hair_other', 'Other', 6]])
+  override(page, () => { UI.title(title); lookRows(page, D.pedGroups[group].labels, 'Hair'); });
+override('gang_horses', () => {
+  UI.title('Horses Of The Gang');
+  if (UI.looseRows()) return;
+  for (const l of D.gangHorses) UI.action(l, () => toast(`Horse: ${l}`));
+});
+override('horse_look_page', () => {
+  UI.title('Change Breed');
+  UI.action('Its Own Look');
+  UI.info('Only the looks change: it keeps its bond, its saddle and what it can do');
+  UI.submenu('Horses Of The Gang', P('gang_horses'));
+  UI.separator();
+  lookRows('horses', D.horses, 'Horse');
+});
+
+// Character outfits (src/character_outfits.c): the ones of Dutch as an example.
+function characterOutfits(title) {
+  UI.title(title);
+  UI.subtitle('Dutch');
+  if (UI.looseRows()) return;
+  UI.action('Random Outfit', () => toast('Outfit changed'));
+  UI.separator();
+  for (const l of D.characterOutfits) UI.action(l, () => toast('Outfit changed'));
+}
+override('spawned_outfits', () => characterOutfits('Spawned Ped Outfits'));
+override('outfits_page', () => characterOutfits('Inspector Outfits'));
+override('character_outfits_player_page', () => characterOutfits('Character Outfits'));
 
 function pedActions() {
   for (const a of D.pedActions) UI.action(a);
@@ -1133,6 +1209,7 @@ override('ped_menu', () => {
   UI.opt('Group', S, 'pedGroup', D.pedGroups.map(g => g.name), { counter: true });
   UI.opt('Model', S.pedModel, S.pedGroup, group.labels, { counter: true });
   UI.setList('peds', S.pedGroup * LIST_IDS + S.pedModel[S.pedGroup]);
+  UI.onX('spawn', () => spawn('ped', group.labels[S.pedModel[S.pedGroup]]));
   genderRow(S.pedGroup);
   UI.toggle('Spawn As Enemy', V, 'spawner.c:s_enemy');
   UI.toggle('Freeze In Place', V, 'spawner.c:s_freeze');
@@ -1303,6 +1380,7 @@ wrap('model_group', i => {
   const grp = D.pedGroups[i];
   UI.title(grp.name);
   UI.opt('Model', S.pedModel, i, grp.labels, { counter: true }); UI.setList('models', i * LIST_IDS + S.pedModel[i]);
+  UI.onX('change model', () => changeModel(i));
   genderRow(i);
   UI.action('Change Model', () => changeModel(i));
 });
@@ -1482,6 +1560,16 @@ override('worldtime_page', () => {
   const now = gameClock(), wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pad = v => String(v).padStart(2, '0');
+  // X on one of the rows: only this part of the time or date changes
+  const setTime = (hour, minute) => {
+    setGameClock(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate(), hour, minute);
+    toast(`Time set to ${pad(hour)}:${pad(minute)}`);
+  };
+  const setDate = (year, month, day) => {
+    day = Math.min(day, daysIn(month, year));
+    setGameClock(year, month, day, now.getUTCHours(), now.getUTCMinutes());
+    toast(`Date set to ${day} ${mo[month - 1]} ${year}`);
+  };
   UI.title('Weather & Time');
   UI.subtitle(`${wd[now.getUTCDay()]} ${now.getUTCDate()} ${mo[now.getUTCMonth()]} ${now.getUTCFullYear()}  ` +
               `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}`);
@@ -1489,19 +1577,25 @@ override('worldtime_page', () => {
   if (V.g_cfg_date_day > maxDay) V.g_cfg_date_day = maxDay;
   UI.toggle('Lock Weather', V, 'g_feat.lock_weather');
   UI.opt('Weather', V, 'g_cfg_weather_idx', D.weather);
+  UI.onX('apply', () => toast('Applied weather'));
   UI.action('Apply Weather', () => toast('Applied weather'));
   UI.separator();
   UI.toggle('Freeze Time', V, 'g_feat.freeze_time');
   UI.int('Hour', V, 'g_cfg_hour', 0, 23, 1);
+  UI.onX('apply hour', () => setTime(V.g_cfg_hour, now.getUTCMinutes()));
   UI.int('Minute', V, 'g_cfg_minute', 0, 59, 1);
+  UI.onX('apply minute', () => setTime(now.getUTCHours(), V.g_cfg_minute));
   UI.action('Apply Time', () => {
     setGameClock(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate(), V.g_cfg_hour, V.g_cfg_minute);
     toast('Applied time');
   });
   UI.separator();
   UI.int('Day', V, 'g_cfg_date_day', 1, maxDay, 1);
+  UI.onX('apply day', () => setDate(now.getUTCFullYear(), now.getUTCMonth() + 1, V.g_cfg_date_day));
   UI.int('Month', V, 'g_cfg_date_month', 1, 12, 1);
+  UI.onX('apply month', () => setDate(now.getUTCFullYear(), V.g_cfg_date_month, now.getUTCDate()));
   UI.int('Year', V, 'g_cfg_date_year', 1890, 1920, 1);
+  UI.onX('apply year', () => setDate(V.g_cfg_date_year, now.getUTCMonth() + 1, now.getUTCDate()));
   UI.action('Apply Date', () => {
     setGameClock(V.g_cfg_date_year, V.g_cfg_date_month, V.g_cfg_date_day, now.getUTCHours(), now.getUTCMinutes());
     toast('Applied date');
@@ -1519,6 +1613,8 @@ override('inspector_menu', () => {
   UI.int('Radius (m)', S, 'radius', 1, 150, 1);
   UI.submenu('Filter', P('filter_page'));
   UI.submenu('Actions', P('actions_page'));
+  UI.action('Possess Nearest Ped'); UI.shared('Model Changer, Inspector'); UI.onCursor([0]);
+  UI.action('Hogtie Nearest Ped'); UI.onCursor([0]);
   UI.action('Deselect All', () => S.selected.clear(), S.selected.size > 0);
   UI.separator();
   if (UI.looseRows()) return;
@@ -1547,6 +1643,8 @@ override('actions_page', () => {
   UI.title('Inspector Actions');
   targetSubtitle();
   UI.submenu('Animations', P('animations_page'));
+  UI.submenu('Outfits', P('outfits_page'));
+  UI.action('Possess');
   pedActions();
 });
 
