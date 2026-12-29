@@ -111,10 +111,12 @@ Tested on PS4 FW 12.00 (CUSA08519, v1.32)
 | D-Pad Up / Down    | Navigate                                            |
 | D-Pad Left / Right | Change a value                                      |
 | L1 / R1            | Previous / next page of a long list. Every page remembers the row you were on, a new one starts at the top |
-| X                  | Select or apply                                     |
+| X                  | Select or apply. On an option you can choose with Left / Right it does what the row is for: sets the chosen hour, spawns the chosen model, and so on. Settings that count at once need no X |
 | Circle             | Go back or close the menu                           |
-| Square             | Add the highlighted row to **Favorites**, or take it out again. Objects, peds, wagons, models, items and speech lines go to [favorites of their own](#favorites-and-search-of-the-long-lists). Rows with something to remove do that instead: clothing, satchel items, flight points, saved positions and outfits (press twice) |
-| Triangle           | Give the highlighted row a hotkey, see [Hotkeys](#hotkeys). On a saved position or outfit: rename it (opens the system keyboard) |
+| Square (hold)      | Add the highlighted row to **Favorites**, or take it out again. A bar at the bottom fills up while you hold. Objects, peds, wagons, models, items and speech lines go to [favorites of their own](#favorites-and-search-of-the-long-lists). |
+| Square (tap)       | Remove: clothing, satchel items, flight points, saved positions and outfits (press twice), money on the **Amount** row. On a set: edit it |
+| Triangle (hold)    | Give the highlighted row a hotkey, see [Hotkeys](#hotkeys) |
+| Triangle (tap)     | Rename a saved position or outfit (opens the system keyboard) |
 | L3                 | Search the menu, see [Search](#search)              |
 | R3                 | On a favorite, a hotkey or a search result: show it on its own page of the menu. **Circle** brings you back |
 
@@ -133,7 +135,7 @@ until switched off; actions run once.
 
 Press **L3** on any page, type a word and everything in the menu that fits is listed. The results
 are the same rows as the originals: switch toggles, change options, open submenus and run actions
-right there. **Square** makes a result a favorite, **Triangle** gives it a hotkey.
+right there. Holding **Square** makes a result a favorite, holding **Triangle** gives it a hotkey.
 
 - **R3** takes you to the row in the menu itself, **Circle** brings you back to the results.
 - The best matches come first. Capitals, spaces and hyphens do not matter: `noclip` finds No-Clip, `godmode` finds God Mode.
@@ -151,15 +153,15 @@ right there. **Square** makes a result a favorite, **Triangle** gives it a hotke
 | Favorite … | Your favorites of this list, for example **Favorite Objects**. They work like in the list: X spawns, gives or plays them |
 | Search …   | Type a part of the name to search only this list                                                        |
 
-- **Square** on an object, a legendary animal, an item, a speech line or any search result makes it a favorite, Square again takes it out. For peds, wagons and models, press it on the **Model** row: it counts for the model that is chosen right now.
+- Hold **Square** on an object, a legendary animal, an item, a speech line or any search result to make it a favorite, and again to take it out. For peds, wagons and models, hold it on the **Model** row: it counts for the model that is chosen right now.
 - A gold star on the left marks the favorites. On the **Model** row it is there while the chosen model is one.
 - **R3** on a favorite or a search result shows where it is in the menu: its category, or its place in the **Model** row.
 - Up to 300 in all lists together. **Settings → Save Config** keeps them after a restart.
 
 ### 1. Favorites
 
-Your own page with the rows you use most. Press **Square** on any row of the menu to add it, and
-Square again to take it out. A favorite is the same row as the original: it shows the same value and
+Your own page with the rows you use most. Hold **Square** on any row of the menu to add it, and
+hold it again to take it out. A favorite is the same row as the original: it shows the same value and
 does the same thing.
 
 - A gold star on the left marks every favorite in the rest of the menu. A small golden controller next to it means the row has a hotkey.
@@ -174,12 +176,12 @@ does the same thing.
 
 1. Add everything you want in the set to Favorites, then open **Create Set** at the bottom of the page.
 2. Mark the rows with **X**. For an option such as Hour, **Left / Right** picks the value the set gives it.
-3. **Save Set** asks for a name. The set is now at the top of Favorites, and **Triangle** gives it a hotkey like any other row.
+3. **Save Set** asks for a name. The set is now at the top of Favorites, and holding **Triangle** gives it a hotkey like any other row.
 
 - **X** or its hotkey switches everything in the set on together. If everything is on already, it all goes off together.
 - Options get their value and actions run when the set is switched on. Switching it off only turns the toggles off. A set without toggles does everything on each press.
 - The footer says how many are on: `2 of 3 on`.
-- **Square** on a set opens it: add or take out rows, rename it or delete it (press twice).
+- A tap on **Square** opens a set: add or take out rows, rename it or delete it (press twice).
 - A set keeps its rows even if you remove them from Favorites. Submenus cannot be part of a set.
 - Up to 20 sets with 20 rows each. **Settings → Save Config** keeps them, together with the favorites.
 
@@ -203,7 +205,7 @@ does the same thing.
 | Super Run / Super Swim | Toggle + speed  | Faster running and swimming. One row each: D-Pad Left / Right picks Fast, Super Fast or Extreme, X turns it on or off. The speed choice is saved                                                                |
 | Super Jump             | Toggle + height | Jump 1 to 100 m high: D-Pad Left / Right sets the height, X turns it on or off. Lands softly without falling over. The height is saved                                                                          |
 | No-Clip                | Toggle + speed  | One row: D-Pad Left / Right picks Slow, Normal, Fast or Very Fast, X turns it on or off. Left stick flies forward/back and strafes left/right along the camera, X rises, Square sinks, hold L3 for double speed |
-| Money                  | Submenu         | Select an amount and add or remove it                                                                                                                                                                           |
+| Money                  | Submenu         | Select an amount: **X** adds it, a tap on **Square** removes it                                                                                                                                                                           |
 | Clear All Bounties     | Action          | Clears your bounty, wanted status and bounty hunter pursuit                                                                                                                                                     |
 | Honor                  | Submenu         | Apply a chosen honor value, **Honor Max**, **Honor Min**, **Honor 0**; **Lock Honor** keeps it at the current value                                                                                             |
 | Outfits                | Submenu         | See [Outfits](#outfits)                                                                                                                                                                                         |
@@ -231,6 +233,7 @@ The walk style is always Weak while the mode is on, whatever Walk Style in Anima
 | The Wittemore (High / Low Honor) | Equips the blue or red Wittemore suit                                                                                                                                                                                                                                                                                                                                              |
 | Custom Clothing                  | One row per category: hats, hair, coats, shirts, vests, pants, boots, gloves, neckties, neckwear, suspenders, spats, chaps, accessories, belts, gunbelts, badges, cloaks, satchels, spurs, holsters, masks |
 | Beard & Face Hair                | Chin beards, chops and mustaches, plus **Shave Clean** |
+| Hairstyles                       | The hair of everybody in the game, also John's and women's: pick a person, **X** wears their hair. Many townsfolk have another hairstyle when you press **X** again. **My Own Hair** brings yours back, **No Hair** takes it off. Lasts until you reload |
 | Save Current Outfit              | Saves everything you wear, with hair and beard, under a name you type in. A name that is already used gets a number |
 | Load Outfit                      | Your saved outfits, 50 per page: **X** wears one, **Triangle** renames it, **Square** twice deletes it |
 
@@ -254,6 +257,7 @@ face and body are never changed. Hair and beard only come along for the characte
 | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Infinite Ammo                        | Toggle | Ammunition never runs out                                                                                                                                                |
 | One Hit Kill                         | Toggle | Every hit kills                                                                                                                                                          |
+| Shoot Gang Members                   | Toggle | You can aim at and hit friends, also in camp and also spawned ones. Whoever is hit fights back, with fists or a gun. Off by itself during missions |
 | Give Weapons                         | Submenu | Every weapon on its own, sorted into Revolvers, Pistols, Repeaters, Rifles, Sniper Rifles, Shotguns, Bows, Thrown Weapons, Melee Weapons and Tools. You hold it right away. **Online** has the weapons of Red Dead Online, see [below](#online-weapons) |
 | Give All Weapons / Take All Weapons  | Action | Add or remove every weapon                                                                                                                                               |
 | Give All Ammo                        | Action | Fills every ammo type to what your satchel holds, without giving or switching weapons. Throwables are filled only if you carry them                                      |
@@ -301,6 +305,7 @@ Names and data formats: [rdr3_discoveries](https://github.com/femga/rdr3_discove
 | Bring Horse To Me     | Action | Calls the horse to you       |
 | Ragdoll               | Action | Knocks your horse down for three seconds, also with **No Ragdoll** on; it gets up by itself |
 | Claim Horse           | Action | The horse you sit on becomes your main horse, with map icon, bonding and your saddle. Your old one becomes your second horse; if you already had a second one, it leaves you (you are asked first). Both come when you whistle, and mules and donkeys too |
+| Change Breed          | Submenu | Your own horse looks like any other horse of the game, also like the ones of the gang (Micah's Baylock, The Count, ...). It keeps its bond, its saddle and its abilities. **Its Own Look** brings the old coat back |
 | Max. Bonding Level    | Action | Maximum bonding              |
 | Upgrade Saddle & Tack | Action | Opens the tack upgrade       |
 
@@ -345,7 +350,7 @@ Left/Right picks Perfect (the default), Good or Poor, and X adds that quality. I
 
 | Entry                | Contents                                       |
 | -------------------- | ---------------------------------------------- |
-| Teleport to Waypoint | Moves you to the map waypoint                  |
+| Teleport to Waypoint | Looks for the ground at the map waypoint first, then puts you there |
 | Saved Positions      | Your own teleport spots, see below             |
 | Towns                | Town list                                      |
 | Landmarks            | Landmark list                                  |
@@ -369,7 +374,7 @@ right away, no Save Config needed.
 |                     | Spawn As Enemy, Freeze In Place                    | Toggles applied to new peds                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawn                                              | Spawns the selected ped                                                                                                                                                                                                                                                                                                                                                                                                  |
 |                     | Legendary Animals                                  | Spawn the story legendaries with their legendary coats: Bear, Beaver, Boar, Buck, Bullgator, Cougar, Coyote, Elk, Fox, Moose, Panther, Pronghorn, Ram, Wolf and Tatanka Bison                                                                                                                                                                                                                                            |
-|                     | Spawned Peds                                       | Tick one or several peds, or turn on **Apply To All**, then open **Actions**: **Animations**, Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze                                                               |
+|                     | Spawned Peds                                       | Tick one or several peds, or turn on **Apply To All**, then open **Actions**: **Animations**, **Outfits**, Possess, Follow Me, Attack Me, Bring To Me, Give Revolver, Stop What They Are Doing, Fight For Me, Run From Me, Hands Up, Wander Off, Double Speed, Invisible, Visible, Heal, Bring Back To Life, God Mode, Make Mortal, Ragdoll, Set On Fire, Kill, Freeze, Unfreeze, Hogtie, Untie                                                               |
 | **Wagons & Boats**  | Favorite and Search Wagons & Boats                 | The same for wagons and boats |
 |                     | Model / Spawn                                      | Choose a model and spawn it                                                                                                                                                                                                                                                                                                                                                                                              |
 |                     | Spawned Wagons                                     | Select, delete or delete all listed                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -468,6 +473,18 @@ or Female:
 - Whitetail buck and doe, bull and cow, rooster and chicken are two models: the row takes you to the other one in the list.
 - The game has only one look for all other animals, the row is gray there.
 
+#### Follow Me and Fight For Me
+
+- **Follow Me**: they walk, jog or run to stay with you, and set off again when something stopped them.
+- **Fight For Me**: they get a revolver, stay with you and fight whoever attacks you or them, or whoever you hit.
+- **Stop What They Are Doing** ends both.
+
+#### Character outfits
+
+**Outfits** in the actions of Spawned Peds and the Inspector, and **Character Outfits** in the Model Changer, have the clothes the
+story uses for its people: Dutch, Micah, John and about 370 others, from the snow of chapter 1 to the epilogue. **Random Outfit** works for everybody.
+Outfit names come from [rdr3_discoveries](https://github.com/femga/rdr3_discoveries).
+
 ### 9. Model Changer
 
 Choose a ped model from the categorized lists, then select **Change Model**. **Protagonists**, the first
@@ -485,6 +502,25 @@ updates the story's player state.
 Some models may not be usable as player models. Dismount, leave vehicles and
 disable No-Clip and Naked before changing models. Bird control contexts are
 enabled while the menu is closed and No-Clip and teleport are inactive.
+
+As a predator you can attack, without switching anything on: bears, cougars, panthers, wolves, coyotes, foxes, dogs,
+alligators, snakes, badgers and a few more. **R2** attacks the one you locked on to, or the closest one in
+front of you. **L2 + R2** kills; cougars, panthers, wolves, dogs and bears cling to a person
+on foot and bite, everyone else gets a deadly bite or blow. Your own horse is only attacked when you lock on
+to it. The animal gets its own natural weapon for this, which is taken away again when you change back.
+Horses, mules and donkeys kick with their hooves to the side the victim is on, or out behind if nobody is near.
+
+#### Possess
+
+**Possess Nearest Ped** (here and in the Inspector) and **Possess** (in the actions of the Inspector and of Spawned Peds) make you
+somebody who is already there: their model, their clothes, their place, also on their horse or wagon. People come first, animals only
+if nobody else is near; a red arrow shows who it would be while the cursor is on the row. The ped you take over is gone; one that the story needs is hidden and comes back when you change again.
+**Reset To Arthur** ends it. Not possible during missions.
+
+#### John's hair
+
+The playable John Marston has no hair of his own in the game, only the story gives him some. The menu puts John's hair from the
+cutscenes on him a moment after you spawn him or change into him. Another hairstyle or **No Hair** from **Hairstyles** stays.
 
 ### 10. Animations
 
@@ -634,11 +670,11 @@ A filter, an effect and a mood can be combined. **Turn All Of This Off** ends ev
 | Feature                 | Type            | Description                     |
 | ----------------------- | --------------- | ------------------------------- |
 | Date and time display   | Info            | Shows the in-game date and time |
-| Weather + Apply Weather | Option / Action | Sets the weather                |
+| Weather + Apply Weather | Option / Action | Sets the weather. **X** on the Weather row does the same |
 | Lock Weather            | Toggle          | Keeps the current weather       |
-| Time + Apply Time       | Option / Action | Sets the time                   |
+| Hour, Minute + Apply Time | Option / Action | **X** on Hour or Minute sets only that one, Apply Time both |
 | Freeze Time             | Toggle          | Stops the clock                 |
-| Date + Apply Date       | Option / Action | Sets the date (1890–1920)       |
+| Day, Month, Year + Apply Date | Option / Action | **X** on one of them sets only that one, Apply Date all three (1890–1920) |
 
 ### Inspector
 
@@ -649,12 +685,16 @@ Select peds around you and run the Spawned Peds actions on them.
 | Apply To All | Toggle: actions target every listed ped instead of the selection                                                                                                          |
 | Radius (m)   | 1 m to 150 m                                                                                                                                                              |
 | Filter       | **All** (replaces the categories), **Law / Bounty**, **Gang**, **Civilians**, **Animals**, **Mounted**, **Deselect Dead Peds** (off by default), **Exclude Player Horse** |
-| Actions      | **Animations** and the Spawned Peds action list, applied to the targets                                                                                                   |
+| Actions      | **Animations**, **Outfits**, **Possess** and the Spawned Peds action list, applied to the targets                                                                                                   |
+| Possess Nearest Ped | You become whoever is closest, see [Possess](#possess) |
+| Hogtie Nearest Ped | Ties up the closest living person who is not tied up yet. They stay tied until you cut them free or use **Untie** |
 | Deselect All | Clears the selection                                                                                                                                                      |
 | Ped list     | Nearby peds as `(7m) Name`, sorted live by distance; X selects or deselects. Peds that leave the radius or filter are deselected                                          |
 
 Selected peds show a blue arrow above their head, the ped under the cursor a red one.
-With Apply To All every listed ped is marked blue. The menu footer explains the colors.
+With Apply To All every listed ped is marked blue. While the cursor is on **Possess Nearest Ped** or
+**Hogtie Nearest Ped**, the red arrow shows who it would be. **Hogtie** and **Untie** in the actions work on every
+living person among the targets, animals are left out. The menu footer explains the colors.
 
 The game's nearby-ped scan only returns living peds, so corpses cannot be found by
 scanning. A ped that is already in the list stays listed when it dies, so you can still
@@ -668,9 +708,29 @@ drop peds from the list and the selection as soon as they die.
 | ------------------------------ | ------ | --------------------------------------- |
 | UI Position / Toast Position   | Option | Where the menu and notifications appear |
 | Hotkeys                        | Submenu | See [Hotkeys](#hotkeys)                |
+| Remote Menu                    | Submenu | See [Remote Menu](#remote-menu)       |
 | Save Config                    | Action | Writes the settings, all favorites, sets and hotkeys to their files |
 | Load Config                    | Action | Goes back to what was saved last, also for favorites, sets and hotkeys |
 | Delete Config                  | Action | Deletes the saved settings, favorites, sets and hotkeys; what is set right now stays until the game restarts |
+
+### Remote Menu
+
+Use this menu on your phone, tablet or PC. There is no app to install, any browser in the same network works.
+
+1. Open **Settings → Remote Menu** and switch **Remote Menu** on. A notification tells you the port and the address.
+2. Scan the QR code on the TV with your phone. Or type the address into a browser and enter the PIN from the same page.
+
+<p align="center">
+  <img width="800" alt="Settings > Remote Menu on the TV, with the QR code" src="./Pics/remote_menu_tv.jpg" />
+</p>
+<p align="center">
+  <img width="800" alt="The Remote Menu on a phone: main menu, Player page and picking an option" src="./Pics/remote_menu_phone.jpg" />
+</p>
+
+- Tap a row to press it, tap a value to pick from all options, hold a row to select it without pressing it. The buttons at the bottom do the rest: make it a favorite, give it a hotkey, and what else the row offers.
+- A menu opened on the phone stays off the TV, and the controller keeps playing. **TV** shows it there as well.
+- **Port** (default 8080) and **New PIN** can be changed while it is off. **Start With The Game** starts it by itself. **Settings → Save Config** keeps all three.
+- Everyone in your network who knows the PIN can use the menu. Do not forward the port to the internet.
 
 ### Hotkeys
 
@@ -685,12 +745,12 @@ Set others the same way as for a hotkey (steps 2 and 3 below).
 
 All other rows use something of the menu without opening it, by pressing 2, 3 or 4 buttons together.
 
-1. Press **Triangle** on any row. It is added to **Settings → Hotkeys**, still without buttons. Pressing Triangle again on that row takes you there.
+1. Hold **Triangle** on any row. It is added to **Settings → Hotkeys**, still without buttons. Holding Triangle again on that row takes you there.
 2. On the Hotkeys page, **Left / Right** picks 2, 3 or 4 buttons. Buttons you already set are kept.
 3. Press **X**, then press the buttons one after another or together. Only the missing ones are asked for; on a complete hotkey you set all of them again. After 5 seconds without a button everything stays as it was. A stick counts as a button too: push it in the direction you want. Until you are done and have let go of everything, the game gets no input at all, so nobody walks, aims or looks around.
 4. Close the menu and press the buttons together.
 
-- Toggles switch on and off, actions run, choices go to the next value, and submenus open right there. A message names what happened, such as `God Mode (Horse): ENABLED`.
+- Toggles switch on and off, actions run, and submenus open right there. An option does what X does on it, such as spawning the chosen model; a setting without that goes to its next value. A message names what happened, such as `God Mode (Horse): ENABLED`.
 - Hotkeys cannot get in each other's way: buttons that are already used, that are part of another hotkey, or that open the menu are refused, and you are told which one it is.
 - A hotkey only works when exactly its buttons are held, while the menu, the pause menu and the keyboard are closed. The game does not react to these buttons until you let go of them.
 - You can keep one button held and press the other again and again: the hotkey goes off every time. With R3 held you can also go straight on to another hotkey with R3.
