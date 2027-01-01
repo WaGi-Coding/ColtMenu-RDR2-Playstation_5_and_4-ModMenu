@@ -491,9 +491,14 @@ Choose a ped model from the categorized lists, then select **Change Model**. **P
 list, has Arthur Morgan and John Marston; Arthur comes back with his own clothes and weapons, like with
 **Reset To Arthur**. Horses and animals also have the [Gender](#gender) row. **Favorite Models** and **Search Models** find a model
 without scrolling, see [favorites and search](#favorites-and-search-of-the-long-lists).
+**Online**, here and as a group of **Spawner → Peds**, has 39 people of Red Dead Online. The first model from there or from
+**Multiplayer** switches on their files, which are already on your console: the game stands still for a moment then, once per
+start of the game. Nothing of it gets into your save.
 Weapons, equipped slots and ammunition captured from Arthur are also restored
 when switching from an animal to a human model. **Reset To Arthur** attempts to
-restore Arthur's captured appearance and weapons. These backups only last until
+restore Arthur's captured appearance and weapons. In the epilogue the same goes for
+John, and the row is called **Reset To John**. Other people cannot reload by themselves, so their magazine fills up
+without an animation as long as they carry ammo. Fish, sharks and the sea turtle die on land: swim first. These backups only last until
 restart and do not capture individual weapon customizations or duplicate weapon
 instances. If restoration is incomplete, retry **Reset To Arthur**. Back up your
 save before using this
