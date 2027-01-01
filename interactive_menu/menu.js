@@ -608,7 +608,7 @@ function choosePed(id) {
   return group;
 }
 const changeModel = group => toast(`Model: ${D.pedGroups[group].labels[S.pedModel[group]]}`);
-const MODEL_PAGES = ['models_story', 'models_horses', 'models_animals', 'models_unique', 'models_townsfolk', 'models_multiplayer', 'models_other', 'models_protagonists'];
+const MODEL_PAGES = ['models_story', 'models_horses', 'models_animals', 'models_unique', 'models_townsfolk', 'models_multiplayer', 'models_other', 'models_protagonists', 'models_online'];
 const LISTS = {
   objects: { favorites: 'Favorite Objects', search: 'Search Objects', page: 'objects_menu', path: 'Spawner > Objects', look: () => arrows('object') },
   peds: {

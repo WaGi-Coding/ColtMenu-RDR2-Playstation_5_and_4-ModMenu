@@ -345,6 +345,7 @@ window.COLT_PAGES = {
   UI.title("Model Changer");
   LIST("models");
   UI.action("Reset To Arthur", null);
+  UI.name("Reset To Arthur");
   UI.action("Possess Nearest Ped", null);
   UI.shared("Model Changer, Inspector");
   UI.onCursor([0]);
@@ -358,6 +359,8 @@ window.COLT_PAGES = {
   UI.submenu("Unique", P("models_unique"));
   UI.submenu("Townsfolk", P("models_townsfolk"));
   UI.submenu("Multiplayer", P("models_multiplayer"));
+  UI.submenu("Online", P("models_online"));
+  UI.info("People of Red Dead Online, the first one takes a moment to load");
   UI.submenu("Other", P("models_other"));
 },
   "spawner_menu": () => {
@@ -437,6 +440,7 @@ window.COLT_PAGES = {
   "models_animals": () => W("model_group", 2),
   "models_horses": () => W("model_group", 1),
   "models_multiplayer": () => W("model_group", 5),
+  "models_online": () => W("model_group", 8),
   "models_other": () => W("model_group", 6),
   "models_protagonists": () => W("model_group", 7),
   "models_story": () => W("model_group", 0),
